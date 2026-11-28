@@ -1,0 +1,52 @@
+
+== Cenário: omissao
+   falha no endpoint de SELL, serviço airlineshub: FAULT_SELL_P=1 FAULT_SELL_TTL_SEC=5
+   5 compras de IMD200 em 2026-12-05 para o usuário cen1795548276, uma a cada 1 s
+
+== Preparando: recriando AirlinesHub, Exchange e Fidelity (falha ligada em airlineshub)
+   pronto: estoque reiniciado, falha ligada em airlineshub, IMDTravel reiniciado
+
+== Compras
+   nº   t(s)   status duração   resultado
+   1    +1     500    5.308373s dependency-failure
+   2    +2     500    4.237902s dependency-failure
+   3    +3     500    3.167142s dependency-failure
+   4    +4     500    2.109762s dependency-failure
+   5    +5     500    1.004264s dependency-failure
+
+== Balanço
+   compras respondidas com 201                  0 de 5
+   compras respondidas com 500                  5
+   assentos consumidos no AirlinesHub           5  (estoque 20 → 15)
+   vendas registradas no IMDTravel (/sales)     0
+   bônus creditados no Fidelity                 0
+
+   ⚠ 5 assento(s) vendido(s) pelo AirlinesHub sem venda registrada no IMDTravel
+   ⚠ 5 assento(s) vendido(s) sem bônus creditado
+
+== Caminho da compra cen1795548276-1 pelos logs (X-Correlation-Id)
+   19:24:55.084  imdtravel  requisicao.recebida  ms=0  /buyTicket
+   19:24:55.209  airlineshub  requisicao.recebida  /flight?flight=IMD200&day=2026-12-05
+   19:24:55.242  airlineshub  resposta.enviada  ms=32  /flight?flight=IMD200&day=2026-12-05  status=200
+   19:24:55.276  exchange  requisicao.recebida  /convert
+   19:24:55.312  exchange  resposta.enviada  ms=37  /convert  status=200
+   19:24:55.321  airlineshub  requisicao.recebida  /sell
+   19:24:55.322  airlineshub  falha.disparada  tipo=omissao
+   19:24:55.832  airlineshub  falha.aplicada  ms=4489  statusOmitido=201  tipo=omissao
+   19:25:00.322  airlineshub  resposta.omitida  ms=5001  /sell  statusOmitido=201
+   19:25:00.332  imdtravel  resposta.enviada  ms=5248  /buyTicket  status=500
+
+== Eventos da falha em airlineshub (todas as compras)
+   19:24:55.322  cen1795548276-1  falha.disparada  fimJanela=19:25:00.321
+   19:24:55.832  cen1795548276-1  falha.aplicada  ms=4489  disparou=true  fimJanela=19:25:00.321
+   19:24:57.046  cen1795548276-2  falha.aplicada  ms=3276  disparou=false  fimJanela=19:25:00.321
+   19:24:57.611  cen1795548276-3  falha.aplicada  ms=2710  disparou=false  fimJanela=19:25:00.321
+   19:24:58.933  cen1795548276-4  falha.aplicada  ms=1388  disparou=false  fimJanela=19:25:00.321
+   19:25:00.191  cen1795548276-5  falha.aplicada  ms=130  disparou=false  fimJanela=19:25:00.321
+   19:25:00.322  cen1795548276-1  resposta.omitida  ms=5001
+   19:25:00.322  cen1795548276-2  resposta.omitida  ms=4134
+   19:25:00.322  cen1795548276-4  resposta.omitida  ms=2014
+   19:25:00.322  cen1795548276-5  resposta.omitida  ms=955
+   19:25:00.323  cen1795548276-3  resposta.omitida  ms=3077
+
+   falha desligada: airlineshub recriado com os valores padrão (e IMDTravel reiniciado)

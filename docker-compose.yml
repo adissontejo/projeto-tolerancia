@@ -1,16 +1,21 @@
 services:
   airlineshub:
-    build:
-      context: ./airlineshub
-      dockerfile: Dockerfile
+    image: gibeonufrn/imdtravel-airlineshub:${IMAGE_TAG:-parte2}
     container_name: airlineshub
     environment:
-      CATALOG_FLIGHTS: "IMD100,IMD200,IMD300"
-      CATALOG_BASE_PRICES: "350.50,420.50,510.50"
-      CATALOG_START_DATE: "2026-12-01"
-      CATALOG_DAYS: "7"
-      CATALOG_SEATS: "20"
-      TZ: "America/Fortaleza"
+      PORT: 8080
+      CATALOG_FLIGHTS: ${CATALOG_FLIGHTS:-IMD100,IMD200,IMD300}
+      CATALOG_BASE_PRICES: ${CATALOG_BASE_PRICES:-350.50,420.50,510.50}
+      CATALOG_PRICE_STEP_PER_DAY: ${CATALOG_PRICE_STEP_PER_DAY:-12.25}
+      CATALOG_START_DATE: ${CATALOG_START_DATE:-2026-12-01}
+      CATALOG_DAYS: ${CATALOG_DAYS:-7}
+      CATALOG_SEATS: ${CATALOG_SEATS:-20}
+      SELL_MIN_MS: ${SELL_MIN_MS:-300}
+      SELL_MAX_MS: ${SELL_MAX_MS:-900}
+      FAULT_FLIGHT_P: ${FAULT_FLIGHT_P:-0}
+      FAULT_FLIGHT_TTL_SEC: ${FAULT_FLIGHT_TTL_SEC:-0}
+      FAULT_SELL_P: ${FAULT_SELL_P:-0}
+      FAULT_SELL_TTL_SEC: ${FAULT_SELL_TTL_SEC:-0}
     networks:
       - internal-network
     healthcheck:
@@ -21,12 +26,17 @@ services:
       start_period: 20s
 
   exchange:
-    build:
-      context: ./exchange
-      dockerfile: Dockerfile
+    image: gibeonufrn/imdtravel-exchange:${IMAGE_TAG:-parte2}
     container_name: exchange
     environment:
-      INITIAL_EXCHANGE_RATE: "5.50"
+      PORT: 8080
+      EXCHANGE_INITIAL_RATE: ${EXCHANGE_INITIAL_RATE:-5.50}
+      EXCHANGE_TICK_S: ${EXCHANGE_TICK_S:-10}
+      EXCHANGE_MAX_STEP_PCT: ${EXCHANGE_MAX_STEP_PCT:-0.3}
+      EXCHANGE_MIN: ${EXCHANGE_MIN:-5.00}
+      EXCHANGE_MAX: ${EXCHANGE_MAX:-6.00}
+      FAULT_CONVERT_P: ${FAULT_CONVERT_P:-0}
+      FAULT_CONVERT_TTL_SEC: ${FAULT_CONVERT_TTL_SEC:-0}
     networks:
       - internal-network
     healthcheck:
@@ -37,10 +47,12 @@ services:
       start_period: 20s
 
   fidelity:
-    build:
-      context: ./fidelity
-      dockerfile: Dockerfile
+    image: gibeonufrn/imdtravel-fidelity:${IMAGE_TAG:-parte2}
     container_name: fidelity
+    environment:
+      PORT: 8080
+      FAULT_BONUS_P: ${FAULT_BONUS_P:-0}
+      FAULT_BONUS_TTL_SEC: ${FAULT_BONUS_TTL_SEC:-0}
     networks:
       - internal-network
     healthcheck:
@@ -62,6 +74,12 @@ services:
       EXCHANGE_URL: http://exchange:8080
       FIDELITY_URL: http://fidelity:8080
       SALES_DATA_DIR: /app/data/sales
+      BUY_DEADLINE_MS: ${BUY_DEADLINE_MS:-4500}
+      CONNECT_TIMEOUT_MS: ${CONNECT_TIMEOUT_MS:-300}
+      FLIGHT_TIMEOUT_MS: ${FLIGHT_TIMEOUT_MS:-800}
+      CONVERT_TIMEOUT_MS: ${CONVERT_TIMEOUT_MS:-500}
+      SELL_TIMEOUT_MS: ${SELL_TIMEOUT_MS:-1200}
+      BONUS_TIMEOUT_MS: ${BONUS_TIMEOUT_MS:-500}
     volumes:
       - imdtravel-sales:/app/data/sales
     networks:

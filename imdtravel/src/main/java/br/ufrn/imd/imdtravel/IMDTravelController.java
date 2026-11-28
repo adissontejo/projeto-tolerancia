@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
@@ -18,6 +17,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,29 +26,26 @@ import java.util.Map;
 public class IMDTravelController {
 
     public record BuyTicketRequest(String flight, String day, String user) {}
-    public record BuyTicketResponse(String transactionId, String flight, String day, String user, BigDecimal valueUSD, BigDecimal valueBRL, BigDecimal rate, String rateAsOf, long bonus) {}
-    private record FlightResponse(String flight, String day, BigDecimal priceUSD, int seatsAvailable) {}
-    private record ConvertResponse(BigDecimal rate, String asOf) {}
-    private record SellRequest(String flight, String day) {}
-    private record SellResponse(String transactionId, int seatsRemaining) {}
-    private record BonusRequest(String user, long bonus) {}
-
+    public record BuyTicketResponse(String transactionId, String flight, String day, String user, BigDecimal valueUSD, BigDecimal valueBRL, BigDecimal rate, String rateAsOf, long bonus, boolean degraded, List<String> degradations) {}
     private final Instant startedAt = Instant.now();
-    private final RestClient airlinesHub;
-    private final RestClient exchange;
-    private final RestClient fidelity;
+    private final AirlinesHubClient airlinesHub;
+    private final ExchangeClient exchange;
+    private final FidelityClient fidelity;
     private final SalesLog salesLog;
+    private final Duration buyDeadline;
 
     public IMDTravelController(
-        @Value("${AIRLINESHUB_URL:http://localhost:8080}") String airlinesHubUrl,
-        @Value("${EXCHANGE_URL:http://localhost:8080}") String exchangeUrl,
-        @Value("${FIDELITY_URL:http://localhost:8080}") String fidelityUrl,
-        SalesLog salesLog
+        AirlinesHubClient airlinesHub,
+        ExchangeClient exchange,
+        FidelityClient fidelity,
+        SalesLog salesLog,
+        @Value("${BUY_DEADLINE_MS:4500}") long buyDeadlineMs
     ) {
-        this.airlinesHub = RestClient.create(airlinesHubUrl);
-        this.exchange = RestClient.create(exchangeUrl);
-        this.fidelity = RestClient.create(fidelityUrl);
+        this.airlinesHub = airlinesHub;
+        this.exchange = exchange;
+        this.fidelity = fidelity;
         this.salesLog = salesLog;
+        this.buyDeadline = Duration.ofMillis(buyDeadlineMs);
     }
 
     @GetMapping("/health")
@@ -71,39 +68,28 @@ public class IMDTravelController {
         @RequestAttribute(RequestLoggingFilter.CORRELATION_HEADER) String correlationId
     ) throws IOException {
         long start = System.nanoTime();
+        Deadline deadline = Deadline.after(buyDeadline);
 
         if (request.flight() == null || request.day() == null || request.day().isBlank()
             || request.user() == null || request.user().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "invalid-request"));
         }
 
-        FlightResponse flight = airlinesHub.get()
-            .uri("/flight?flight={flight}&day={day}", request.flight(), request.day())
-            .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
-            .retrieve()
-            .body(FlightResponse.class);
+        List<String> degradations = new ArrayList<>();
 
-        ConvertResponse conversion = exchange.get()
-            .uri("/convert")
-            .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
-            .retrieve()
-            .body(ConvertResponse.class);
+        AirlinesHubClient.FlightResponse flight = airlinesHub.flight(request.flight(), request.day(), correlationId, deadline);
+        ExchangeClient.ConvertResponse conversion = exchange.convert(correlationId, deadline);
 
-        SellResponse sale = airlinesHub.post()
-            .uri("/sell")
-            .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
-            .body(new SellRequest(request.flight(), request.day()))
-            .retrieve()
-            .body(SellResponse.class);
+        AirlinesHubClient.SellResponse sale;
+        try {
+            sale = airlinesHub.sell(request.flight(), request.day(), correlationId, deadline);
+        } catch (AirlinesHubClient.SaleUnknownException e) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "sale-unknown"));
+        }
 
         long bonus = flight.priceUSD().longValue();
 
-        fidelity.post()
-            .uri("/bonus")
-            .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
-            .body(new BonusRequest(request.user(), bonus))
-            .retrieve()
-            .toBodilessEntity();
+        fidelity.bonus(request.user(), bonus, correlationId, deadline);
 
         BigDecimal valueBRL = flight.priceUSD().multiply(conversion.rate()).setScale(2, RoundingMode.HALF_UP);
 
@@ -120,7 +106,7 @@ public class IMDTravelController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new BuyTicketResponse(sale.transactionId(),
             request.flight(), request.day(), request.user(), flight.priceUSD(), valueBRL, conversion.rate(),
-            conversion.asOf(), bonus));
+            conversion.asOf(), bonus, !degradations.isEmpty(), degradations));
     }
 
     @GetMapping("/sales")
@@ -141,6 +127,11 @@ public class IMDTravelController {
     @ExceptionHandler(HttpClientErrorException.BadRequest.class)
     public ResponseEntity<Map<String, String>> invalidRequest() {
         return ResponseEntity.badRequest().body(Map.of("error", "invalid-request"));
+    }
+
+    @ExceptionHandler(Deadline.ExceededException.class)
+    public ResponseEntity<Map<String, String>> deadlineExceeded() {
+        return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(Map.of("error", "deadline-exceeded"));
     }
 
     @ExceptionHandler(RestClientException.class)
