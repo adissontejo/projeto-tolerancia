@@ -1,6 +1,7 @@
 package br.ufrn.imd.imdtravel;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
 
 @RestController
 public class IMDTravelController {
@@ -33,19 +35,28 @@ public class IMDTravelController {
     private final FidelityClient fidelity;
     private final SalesLog salesLog;
     private final Duration buyDeadline;
+    private final DependencyCircuitBreaker breakers;
+    private final FallbackCache cache;
+    private final Semaphore inFlight;
 
     public IMDTravelController(
         AirlinesHubClient airlinesHub,
         ExchangeClient exchange,
         FidelityClient fidelity,
         SalesLog salesLog,
-        @Value("${BUY_DEADLINE_MS:4500}") long buyDeadlineMs
+        DependencyCircuitBreaker breakers,
+        FallbackCache cache,
+        @Value("${BUY_DEADLINE_MS:4500}") long buyDeadlineMs,
+        @Value("${MAX_IN_FLIGHT:20}") int maxInFlight
     ) {
         this.airlinesHub = airlinesHub;
         this.exchange = exchange;
         this.fidelity = fidelity;
         this.salesLog = salesLog;
+        this.breakers = breakers;
+        this.cache = cache;
         this.buyDeadline = Duration.ofMillis(buyDeadlineMs);
+        this.inFlight = new Semaphore(maxInFlight);
     }
 
     @GetMapping("/health")
@@ -62,11 +73,36 @@ public class IMDTravelController {
         return ResponseEntity.status(status).body(body);
     }
 
+    @GetMapping("/status")
+    public Map<String, Object> status() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("breakers", breakers.states());
+        body.put("cacheAgesMs", cache.ages());
+        body.put("inFlight", inFlight.getQueueLength());
+        body.put("availableSlots", inFlight.availablePermits());
+        body.put("bonusQueueSize", 0);
+        return body;
+    }
+
     @PostMapping("/buyTicket")
     public ResponseEntity<?> buyTicket(
         @RequestBody BuyTicketRequest request,
         @RequestAttribute(RequestLoggingFilter.CORRELATION_HEADER) String correlationId
     ) throws IOException {
+        if (!inFlight.tryAcquire()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "2")
+                .body(Map.of("error", "too-many-requests"));
+        }
+
+        try {
+            return executePurchase(request, correlationId);
+        } finally {
+            inFlight.release();
+        }
+    }
+
+    private ResponseEntity<?> executePurchase(BuyTicketRequest request, String correlationId) throws IOException {
         long start = System.nanoTime();
         Deadline deadline = Deadline.after(buyDeadline);
 
@@ -77,8 +113,13 @@ public class IMDTravelController {
 
         List<String> degradations = new ArrayList<>();
 
-        AirlinesHubClient.FlightResponse flight = airlinesHub.flight(request.flight(), request.day(), correlationId, deadline);
-        ExchangeClient.ConvertResponse conversion = exchange.convert(correlationId, deadline);
+        AirlinesHubClient.FlightResult flightResult = airlinesHub.flight(
+            request.flight(), request.day(), correlationId, deadline
+        );
+        degradations.addAll(flightResult.degradations());
+
+        ExchangeClient.Result conversionResult = exchange.convert(correlationId, deadline);
+        degradations.addAll(conversionResult.degradations());
 
         AirlinesHubClient.SellResponse sale;
         try {
@@ -87,14 +128,16 @@ public class IMDTravelController {
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "sale-unknown"));
         }
 
-        long bonus = flight.priceUSD().longValue();
+        long bonus = flightResult.flight().priceUSD().longValue();
 
         fidelity.bonus(request.user(), bonus, correlationId, deadline);
 
-        BigDecimal valueBRL = flight.priceUSD().multiply(conversion.rate()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal valueBRL = flightResult.flight().priceUSD()
+            .multiply(conversionResult.conversion().rate())
+            .setScale(2, RoundingMode.HALF_UP);
 
         salesLog.append(new SalesLog.Sale(correlationId, sale.transactionId(), request.flight(), request.day(),
-            request.user(), flight.priceUSD(), valueBRL, Instant.now().toString()));
+            request.user(), flightResult.flight().priceUSD(), valueBRL, Instant.now().toString()));
 
         Map<String, Object> saleInfo = new LinkedHashMap<>();
         saleInfo.put("transactionId", sale.transactionId());
@@ -105,8 +148,9 @@ public class IMDTravelController {
         JsonLogger.log(correlationId, "venda.registrada", (System.nanoTime() - start) / 1_000_000, saleInfo);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new BuyTicketResponse(sale.transactionId(),
-            request.flight(), request.day(), request.user(), flight.priceUSD(), valueBRL, conversion.rate(),
-            conversion.asOf(), bonus, !degradations.isEmpty(), degradations));
+            request.flight(), request.day(), request.user(), flightResult.flight().priceUSD(), valueBRL,
+            conversionResult.conversion().rate(), conversionResult.conversion().asOf(), bonus,
+            !degradations.isEmpty(), degradations));
     }
 
     @GetMapping("/sales")
@@ -137,5 +181,17 @@ public class IMDTravelController {
     @ExceptionHandler(RestClientException.class)
     public ResponseEntity<Map<String, String>> dependencyFailure() {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "dependency-failure"));
+    }
+
+    @ExceptionHandler(ExchangeClient.InvalidRateException.class)
+    public ResponseEntity<Map<String, String>> invalidRate() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", "invalid-rate"));
+    }
+
+    @ExceptionHandler(DependencyCircuitBreaker.CircuitOpenException.class)
+    public ResponseEntity<Map<String, String>> circuitOpen() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .header(HttpHeaders.RETRY_AFTER, "2")
+            .body(Map.of("error", "dependency-circuit-open"));
     }
 }
