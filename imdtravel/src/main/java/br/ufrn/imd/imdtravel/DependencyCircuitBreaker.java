@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 @Component
 public class DependencyCircuitBreaker {
@@ -29,53 +30,76 @@ public class DependencyCircuitBreaker {
             this.openDurationMs = openDurationMs;
         }
 
-        public synchronized <T> T execute(Callable<T> action) {
-            if (state == State.OPEN) {
-                if (System.currentTimeMillis() - openedAt < openDurationMs) {
-                    throw new CircuitOpenException();
+        public <T> T execute(Callable<T> action, Predicate<Throwable> isFailure) {
+            boolean probe = false;
+
+            synchronized (this) {
+                if (state == State.OPEN) {
+                    if (System.currentTimeMillis() - openedAt < openDurationMs) {
+                        throw new CircuitOpenException();
+                    }
+
+                    state = State.HALF_OPEN;
                 }
 
-                state = State.HALF_OPEN;
-            }
+                if (state == State.HALF_OPEN) {
+                    if (probeInProgress) {
+                        throw new CircuitOpenException();
+                    }
 
-            if (state == State.HALF_OPEN) {
-                if (probeInProgress) {
-                    throw new CircuitOpenException();
+                    probeInProgress = true;
+                    probe = true;
                 }
-
-                probeInProgress = true;
             }
 
             try {
                 T result = action.call();
-                success();
+                success(probe);
                 return result;
-            } catch (RuntimeException e) {
-                failure();
-                throw e;
             } catch (Exception e) {
-                failure();
-                throw new RuntimeException(e);
-            } finally {
-                if (state == State.HALF_OPEN) {
-                    probeInProgress = false;
+                if (isFailure.test(e)) {
+                    failure(probe);
+                } else {
+                    releaseProbe(probe);
                 }
+
+                if (e instanceof RuntimeException runtimeException) {
+                    throw runtimeException;
+                }
+
+                throw new RuntimeException(e);
             }
         }
 
-        private synchronized void success() {
-            failures.set(0);
-            state = State.CLOSED;
-            probeInProgress = false;
+        private synchronized void success(boolean probe) {
+            if (probe) {
+                state = State.CLOSED;
+                failures.set(0);
+                probeInProgress = false;
+            } else if (state == State.CLOSED) {
+                failures.set(0);
+            }
         }
 
-        private synchronized void failure() {
-            if (failures.incrementAndGet() >= failureThreshold || state == State.HALF_OPEN) {
+        private synchronized void failure(boolean probe) {
+            if (probe) {
+                state = State.OPEN;
+                openedAt = System.currentTimeMillis();
+                probeInProgress = false;
+                failures.set(failureThreshold);
+                return;
+            }
+
+            if (state == State.CLOSED && failures.incrementAndGet() >= failureThreshold) {
                 state = State.OPEN;
                 openedAt = System.currentTimeMillis();
             }
+        }
 
-            probeInProgress = false;
+        private synchronized void releaseProbe(boolean probe) {
+            if (probe) {
+                probeInProgress = false;
+            }
         }
 
         public State state() {
@@ -87,7 +111,8 @@ public class DependencyCircuitBreaker {
         }
     }
 
-    private final Breaker airlinesHub;
+    private final Breaker airlinesHubFlight;
+    private final Breaker airlinesHubSell;
     private final Breaker exchange;
     private final Breaker fidelity;
 
@@ -95,13 +120,18 @@ public class DependencyCircuitBreaker {
         @Value("${BREAKER_FAILURE_THRESHOLD:3}") int failureThreshold,
         @Value("${BREAKER_OPEN_MS:5000}") long openDurationMs
     ) {
-        this.airlinesHub = new Breaker(failureThreshold, openDurationMs);
+        this.airlinesHubFlight = new Breaker(failureThreshold, openDurationMs);
+        this.airlinesHubSell = new Breaker(failureThreshold, openDurationMs);
         this.exchange = new Breaker(failureThreshold, openDurationMs);
         this.fidelity = new Breaker(failureThreshold, openDurationMs);
     }
 
-    public Breaker airlinesHub() {
-        return airlinesHub;
+    public Breaker airlinesHubFlight() {
+        return airlinesHubFlight;
+    }
+
+    public Breaker airlinesHubSell() {
+        return airlinesHubSell;
     }
 
     public Breaker exchange() {
@@ -114,7 +144,8 @@ public class DependencyCircuitBreaker {
 
     public Map<String, String> states() {
         return Map.of(
-            "airlineshub", airlinesHub.state().name(),
+            "airlineshub-flight", airlinesHubFlight.state().name(),
+            "airlineshub-sell", airlinesHubSell.state().name(),
             "exchange", exchange.state().name(),
             "fidelity", fidelity.state().name()
         );

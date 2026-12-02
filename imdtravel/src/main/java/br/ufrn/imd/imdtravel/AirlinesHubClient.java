@@ -2,7 +2,8 @@ package br.ufrn.imd.imdtravel;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.net.ConnectException;
@@ -44,22 +45,28 @@ public class AirlinesHubClient {
 
     public FlightResult flight(String flight, String day, String correlationId, Deadline deadline) {
         try {
-            FlightResponse response = breakers.airlinesHub().execute(() ->
-                restClientFactory.create(baseUrl, deadline.timeoutFor(flightTimeout)).get()
+            FlightResponse response = breakers.airlinesHubFlight().execute(() -> {
+                FlightResponse result = restClientFactory.create(baseUrl, deadline.timeoutFor(flightTimeout)).get()
                     .uri("/flight?flight={flight}&day={day}", flight, day)
                     .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
                     .retrieve()
-                    .body(FlightResponse.class)
-            );
+                    .body(FlightResponse.class);
 
-            if (response == null || response.priceUSD() == null) {
-                throw new IllegalStateException("invalid-flight-response");
-            }
+                if (result == null || result.priceUSD() == null) {
+                    throw new IllegalStateException("invalid-flight-response");
+                }
+
+                return result;
+            }, this::isDependencyFailure);
 
             cache.savePrice(flight, day, response.priceUSD());
 
             return new FlightResult(response, List.of());
-        } catch (ResourceAccessException | DependencyCircuitBreaker.CircuitOpenException | IllegalStateException e) {
+        } catch (RuntimeException e) {
+            if (!isFallbackFailure(e)) {
+                throw e;
+            }
+
             FallbackCache.CachedValue<BigDecimal> cached = cache.getPrice(flight, day);
 
             if (cached == null) {
@@ -75,20 +82,45 @@ public class AirlinesHubClient {
 
     public SellResponse sell(String flight, String day, String correlationId, Deadline deadline) {
         try {
-            return breakers.airlinesHub().execute(() ->
+            return breakers.airlinesHubSell().execute(() ->
                 restClientFactory.create(baseUrl, deadline.fullTimeoutFor(sellTimeout)).post()
                     .uri("/sell")
                     .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
                     .body(new SellRequest(flight, day))
                     .retrieve()
-                    .body(SellResponse.class)
+                    .body(SellResponse.class),
+                this::isDependencyFailure
             );
-        } catch (ResourceAccessException e) {
+        } catch (RestClientException e) {
+            if (e instanceof RestClientResponseException responseException && !responseException.getStatusCode().is5xxServerError()) {
+                throw e;
+            }
+
             if (neverConnected(e)) {
                 throw e;
             }
+
             throw new SaleUnknownException();
         }
+    }
+
+    private boolean isDependencyFailure(Throwable e) {
+        if (e instanceof RestClientResponseException responseException) {
+            return responseException.getStatusCode().is5xxServerError();
+        }
+
+        return (
+            e instanceof RestClientException
+            || e instanceof Deadline.ExceededException
+            || e instanceof IllegalStateException
+        );
+    }
+
+    private boolean isFallbackFailure(Throwable e) {
+        return (
+            e instanceof DependencyCircuitBreaker.CircuitOpenException
+            || isDependencyFailure(e)
+        );
     }
 
     private boolean neverConnected(Throwable e) {

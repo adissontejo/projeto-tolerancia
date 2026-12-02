@@ -12,6 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class FallbackCache {
 
+    public record RateValue(BigDecimal rate, String asOf) {}
+
     public record CachedValue<T>(T value, Instant cachedAt) {
         public long ageMs() {
             return Duration.between(cachedAt, Instant.now()).toMillis();
@@ -24,7 +26,7 @@ public class FallbackCache {
 
     private final Duration rateMaxAge;
     private final Duration flightMaxAge;
-    private volatile CachedValue<BigDecimal> rate;
+    private volatile CachedValue<RateValue> rate;
     private final Map<String, CachedValue<BigDecimal>> prices = new ConcurrentHashMap<>();
 
     public FallbackCache(
@@ -35,12 +37,12 @@ public class FallbackCache {
         this.flightMaxAge = Duration.ofMillis(flightMaxAgeMs);
     }
 
-    public void saveRate(BigDecimal value) {
+    public void saveRate(RateValue value) {
         rate = new CachedValue<>(value, Instant.now());
     }
 
-    public CachedValue<BigDecimal> getRate() {
-        CachedValue<BigDecimal> cached = rate;
+    public CachedValue<RateValue> getRate() {
+        CachedValue<RateValue> cached = rate;
         return cached != null && cached.isValid(rateMaxAge) ? cached : null;
     }
 
@@ -55,7 +57,7 @@ public class FallbackCache {
 
     public Map<String, Long> ages() {
         Map<String, Long> result = new ConcurrentHashMap<>();
-        CachedValue<BigDecimal> cachedRate = rate;
+        CachedValue<RateValue> cachedRate = rate;
 
         if (cachedRate != null) {
             result.put("rate", cachedRate.ageMs());

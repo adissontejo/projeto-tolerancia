@@ -1,9 +1,9 @@
-
 package br.ufrn.imd.imdtravel;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -40,28 +40,34 @@ public class ExchangeClient {
 
     public Result convert(String correlationId, Deadline deadline) {
         try {
-            ConvertResponse response = breakers.exchange().execute(() ->
-                restClientFactory.create(baseUrl, deadline.timeoutFor(convertTimeout)).get()
+            ConvertResponse response = breakers.exchange().execute(() -> {
+                ConvertResponse result = restClientFactory.create(baseUrl, deadline.timeoutFor(convertTimeout)).get()
                     .uri("/convert")
                     .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
                     .retrieve()
-                    .body(ConvertResponse.class)
-            );
+                    .body(ConvertResponse.class);
 
-            validateRate(response);
+                validateRate(result);
 
-            cache.saveRate(response.rate());
+                return result;
+            }, this::isDependencyFailure);
+
+            cache.saveRate(new FallbackCache.RateValue(response.rate(), response.asOf()));
 
             return new Result(response, List.of());
-        } catch (RestClientException | DependencyCircuitBreaker.CircuitOpenException | InvalidRateException e) {
-            FallbackCache.CachedValue<BigDecimal> cached = cache.getRate();
+        } catch (RuntimeException e) {
+            if (!isFallbackFailure(e)) {
+                throw e;
+            }
+
+            FallbackCache.CachedValue<FallbackCache.RateValue> cached = cache.getRate();
 
             if (cached == null) {
                 throw new InvalidRateException();
             }
 
             return new Result(
-                new ConvertResponse(cached.value(), "cached"),
+                new ConvertResponse(cached.value().rate(), cached.value().asOf()),
                 List.of("rate-cached")
             );
         }
@@ -75,5 +81,24 @@ public class ExchangeClient {
         ) {
             throw new InvalidRateException();
         }
+    }
+
+    private boolean isDependencyFailure(Throwable e) {
+        if (e instanceof RestClientResponseException responseException) {
+            return responseException.getStatusCode().is5xxServerError();
+        }
+
+        return (
+            e instanceof RestClientException
+            || e instanceof InvalidRateException
+            || e instanceof Deadline.ExceededException
+        );
+    }
+
+    private boolean isFallbackFailure(Throwable e) {
+        return (
+            e instanceof DependencyCircuitBreaker.CircuitOpenException
+            || isDependencyFailure(e)
+        );
     }
 }
