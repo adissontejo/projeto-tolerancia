@@ -2,7 +2,10 @@
 
 Projeto da disciplina de Tolerância a Falhas do DIMAp/UFRN: um sistema didático de venda de passagens aéreas, construído para ser derrubado de propósito e medido.
 
-Este repositório corresponde à **Parte 1** do projeto: a versão básica do sistema, instrumentada para ser observada e **sem nenhum mecanismo de tolerância a falhas**. A versão entregue está marcada com a tag `BASELINE`.
+O projeto tem duas partes, cada uma marcada com uma tag:
+
+- **Parte 1 — tag `BASELINE`:** a versão básica do sistema, instrumentada para ser observada e **sem nenhum mecanismo de tolerância a falhas**. As seções abaixo, até [Testes realizados](#testes-realizados), descrevem essa versão.
+- **Parte 2 — tag `FAULT-TOLERANT`:** as dependências passam a falhar de propósito e o IMDTravel ganha as estratégias de tolerância a falhas. Veja [Parte 2 — Tolerância a falhas](#parte-2--tolerância-a-falhas).
 
 ## Equipe
 
@@ -185,3 +188,158 @@ Os itens que o script não cobre foram verificados manualmente, de forma isolada
 | `testes-reiniciar.txt` | `testes.sh --reiniciar` | 40 passaram, 0 falharam |
 | `testes-com-falhas.txt` | `testes.sh --com-falhas` | 43 passaram, 0 falharam |
 | `manual-*.txt` | testes manuais | ver tabela acima |
+
+---
+
+# Parte 2 — Tolerância a falhas
+
+Na Parte 2, os três serviços de dependência são as imagens publicadas com a tag `parte2`, que trazem um modelo de falhas ligado por variáveis de ambiente ([Injeção de falhas](FALHAS.md)). **Só o IMDTravel muda.** Cada serviço continua sendo um único container, e nenhuma dependência é alterada.
+
+| Chamada | Falha injetada | O que o IMDTravel vê |
+|---|---|---|
+| `GET /flight` | Tempo | A resposta certa, só no fim da janela de falha |
+| `GET /convert` | Resposta | 200 com `rate` zero, negativo, absurdo ou não numérico |
+| `POST /sell` | Omissão | A venda acontece, mas nenhum byte volta |
+| `POST /bonus` | Crash | Conexão recusada: o Fidelity fica fora do ar até o fim da janela |
+
+## Como subir
+
+```bash
+docker compose up -d --build --wait   # sobe os quatro serviços, sem nenhuma falha ligada
+```
+
+Todas as variáveis `FAULT_*` têm padrão `0` no `docker-compose.yml`. Para ligar uma falha, recria-se o container da dependência com a variável e reinicia-se o IMDTravel (veja [Injeção de falhas](FALHAS.md#3-como-ligar)):
+
+```bash
+FAULT_BONUS_P=1 FAULT_BONUS_TTL_SEC=10 docker compose up -d --wait fidelity
+docker compose restart imdtravel
+```
+
+## Respostas do `POST /buyTicket`
+
+Os campos da Parte 1 continuam. A resposta de uma compra concluída ganha dois campos:
+
+- `degraded`: `true` quando a compra foi concluída em alguma condição degradada;
+- `degradations`: a lista do que foi degradado.
+
+| Situação | Status | Corpo |
+|---|---|---|
+| Compra concluída | `201` | campos da Parte 1 + `degraded` e `degradations` |
+| Venda incerta (sem resposta do `POST /sell`) | `202` | `{ "status": "sale-unknown" }` |
+| Voo ou dia inexistente | `404` | `{ "error": "not-found" }` |
+| Voo esgotado | `409` | `{ "error": "sold-out" }` |
+| Pedido inválido | `400` | `{ "error": "invalid-request" }` |
+| Taxa inválida e sem taxa válida em cache | `503` | `{ "error": "invalid-rate" }` |
+| Circuito de uma dependência aberto, sem fallback | `503` + `Retry-After` | `{ "error": "dependency-circuit-open" }` |
+| Limite de compras simultâneas atingido | `503` + `Retry-After` | `{ "error": "too-many-requests" }` |
+| Fila de bônus cheia (recusada antes de vender) | `503` + `Retry-After` | `{ "error": "bonus-queue-full" }` |
+| Prazo total esgotado | `504` | `{ "error": "deadline-exceeded" }` |
+| Outra falha de dependência | `500` | `{ "error": "dependency-failure" }` |
+
+### Valores de `degradations`
+
+| Valor | Quando aparece | O que significa |
+|---|---|---|
+| `flight-cached` | O `GET /flight` falhou ou estourou o timeout | O preço veio do cache, com idade de no máximo `FLIGHT_CACHE_MAX_AGE_MS` |
+| `rate-cached` | O `GET /convert` falhou, estourou o timeout ou trouxe taxa inválida | A taxa veio do cache, com idade de no máximo `RATE_CACHE_MAX_AGE_MS` |
+| `bonus-pending` | O `POST /bonus` falhou durante a compra | O bônus foi para a fila persistente e será creditado quando o Fidelity voltar |
+
+### `GET /status`
+
+Mostra o estado interno das estratégias:
+
+```json
+{
+  "breakers": { "airlineshub-flight": "CLOSED", "airlineshub-sell": "CLOSED", "exchange": "CLOSED", "fidelity": "OPEN" },
+  "cacheAgesMs": { "rate": 1200, "flight:IMD100:2026-12-04": 5400 },
+  "inFlight": 0,
+  "availableSlots": 20,
+  "bonusQueueSize": 3
+}
+```
+
+## Estratégias adotadas
+
+Os números entre parênteses são os dos padrões em *Patterns for Fault Tolerant Software* (HANMER, 2007).
+
+| Estratégia | Padrão do catálogo | Como funciona no IMDTravel |
+|---|---|---|
+| Prazo total | Limit Retries (35) | Cada compra tem um prazo de `BUY_DEADLINE_MS`. Cada chamada usa como timeout o menor valor entre o seu limite nominal e o tempo que resta. O `POST /sell` só começa se o tempo restante couber o timeout inteiro dele |
+| Venda nunca repetida | — | O `POST /sell` não tem idempotência, então nunca é repetido. Sem resposta, a compra é declarada incerta |
+| Validação da taxa | Error Containment Barrier (13) | A taxa só é usada se for numérica e estiver em [5,0 ; 6,0] |
+| Cache do último valor válido | Data Reset (41), Marked Data (56) | A última taxa válida e o preço de cada par (voo, dia) ficam em cache, com idade máxima declarada. Cada uso é marcado em `degradations` |
+| Circuit breaker por dependência | Quarantine (28) | Um circuito para cada chamada (`/flight`, `/sell`, `/convert`, `/bonus`). Só erro de rede, timeout, 5xx ou taxa inválida contam como falha; 404 e 409 não. Depois de `BREAKER_FAILURE_THRESHOLD` falhas seguidas, o circuito abre por `BREAKER_OPEN_MS` e as chamadas falham na hora. Passado esse tempo, uma chamada de teste decide se ele fecha de novo |
+| Limite de compras simultâneas | Shed Load (49), Protective Automatic Controls (48) | Até `MAX_IN_FLIGHT` compras ao mesmo tempo. Acima disso, `503` com `Retry-After` |
+| Fila de bônus persistente | Deferrable Work (43), Queue for Resources (46), Checkpoint (37) | Se o bônus falhar durante a compra, ele vai para uma fila gravada no volume e a compra responde `201` com `bonus-pending`. Um worker em segundo plano reenvia os pendentes e só os tira da fila depois do `201` do Fidelity |
+
+### Decisões sobre a fila de bônus
+
+- **Tentativa imediata, fila só em caso de falha.** A compra tenta creditar o bônus na hora, dentro do prazo. Só se essa tentativa falhar o bônus vai para a fila. Assim, com o Fidelity saudável, a compra não sai degradada, e a compra e o worker nunca mandam o mesmo bônus.
+- **Reenvio em qualquer falha.** O worker mantém o bônus na fila diante de qualquer falha (conexão recusada, timeout, circuito aberto). No modelo de falhas do Fidelity (Crash), uma requisição sem resposta nunca credita o bônus, então reenviar não duplica.
+- **Fila cheia recusa a compra antes de vender.** Cada compra reserva uma vaga na fila antes do `POST /sell`. Se não houver vaga, a compra é recusada com `503` antes de consumir assento. Assim, nenhuma venda confirmada fica sem lugar para o bônus.
+- **Persistência.** A fila fica em `bonus-queue.json`, no mesmo volume do registro de vendas. Cada mudança grava num arquivo temporário e o renomeia por cima do original (troca atômica), então o arquivo nunca fica pela metade. Ao subir, o IMDTravel recarrega os bônus pendentes.
+- **Venda incerta não gera bônus.** Quando a resposta do `POST /sell` se perde, nenhum bônus é enfileirado. O bônus só é devido por venda confirmada (`201`), coerente com a P4. Limitação: se a venda incerta tiver de fato acontecido, o bônus correspondente não é creditado automaticamente.
+- **Limitação conhecida.** Se o IMDTravel cair entre receber o `201` do Fidelity e tirar o bônus da fila, esse bônus é reenviado ao subir de novo. A janela é de milissegundos.
+
+## Parâmetros
+
+Todos ficam no `docker-compose.yml`, com valor padrão, e podem ser mudados por variável de ambiente.
+
+| Variável | Valor | Justificativa |
+|---|---|---|
+| `BUY_DEADLINE_MS` | 4500 | A P1 exige resposta em até 5000 ms. Os 500 ms de folga cobrem a espera por uma vaga, o processamento local e a rede até o cliente |
+| `CONNECT_TIMEOUT_MS` | 300 | Na rede interna do Docker, uma conexão abre em poucos milissegundos, e uma recusa (Crash) chega na hora. 300 ms só limitam o caso de um container pausado |
+| `FLIGHT_TIMEOUT_MS` | 800 | O `GET /flight` normal leva dezenas de milissegundos. Sob Tempo, ele só responde no fim da janela, então esperar mais não adianta: melhor usar o preço em cache |
+| `CONVERT_TIMEOUT_MS` | 500 | O `GET /convert` normal leva cerca de 30 ms |
+| `SELL_TIMEOUT_MS` | 1200 | O `POST /sell` leva de 300 a 900 ms. Os 300 ms a mais evitam declarar incerta uma venda que só estava lenta |
+| `BONUS_TIMEOUT_MS` | 500 | O `POST /bonus` normal leva cerca de 80 ms. Se falhar, o bônus vai para a fila, então não vale gastar o prazo da compra esperando |
+| — | — | A soma dos quatro timeouts (800 + 500 + 1200 + 500 = 3000 ms) cabe no prazo total de 4500 ms |
+| `RATE_CACHE_MAX_AGE_MS` | 30000 | A taxa varia no máximo 0,3% a cada 10 s, então em 30 s a taxa em cache difere da real em no máximo cerca de 0,9% |
+| `FLIGHT_CACHE_MAX_AGE_MS` | 300000 | O preço de um par (voo, dia) é determinístico e nunca muda. O limite existe só para que a idade do dado seja sempre declarada e limitada |
+| `BREAKER_FAILURE_THRESHOLD` | 3 | Uma falha isolada não abre o circuito, mas três seguidas indicam uma dependência em falha persistente |
+| `BREAKER_OPEN_MS` | 5000 | Da ordem das janelas de falha injetadas (3 a 10 s): tempo para a dependência se recuperar sem receber carga, e curto o bastante para voltar ao normal logo |
+| `MAX_IN_FLIGHT` | 20 | Limita as threads presas em dependências lentas, para o IMDTravel continuar respondendo dentro do prazo |
+| `BONUS_QUEUE_MAX` | 1000 | Muito acima do que uma queda do Fidelity acumula nos testes (uma janela de 10 s com 20 compras simultâneas gera algumas centenas de bônus, no máximo). O limite só impede que o arquivo cresça sem fim numa queda longa |
+| `BONUS_RETRY_MS` | 1000 | Intervalo entre as rodadas do worker. O bônus é creditado cerca de 1 s depois de o Fidelity voltar, e o circuit breaker espaça as tentativas enquanto ele está fora |
+
+## Rastreabilidade
+
+| Propriedade | Estratégia adotada (padrão do catálogo) | Onde está no código | Teste que demonstra |
+|---|---|---|---|
+| **P1** Prazo total | Prazo total e timeouts por chamada (Limit Retries, 35) | `Deadline.java`, `RestClientFactory.java`, clientes `*Client.java` | `tests/scripts/teste-p1-prazo.sh` |
+| **P2** Nenhum valor inválido | Validação da taxa (Error Containment Barrier, 13) | `ExchangeClient.validateRate` | `tests/scripts/teste-p2-taxa.sh` |
+| **P3** No máximo um assento por compra | `POST /sell` nunca repetido | `AirlinesHubClient.sell` | `tests/scripts/teste-p3-assento.sh` |
+| **P4** Resposta honesta | Venda incerta declarada; `degraded` e `degradations` | `AirlinesHubClient.sell`, `IMDTravelController.executePurchase` | `tests/scripts/teste-p4-honesta.sh` |
+| **P5** O Fidelity não é essencial | Fila de bônus persistente com worker (Deferrable Work, 43; Queue for Resources, 46; Checkpoint, 37) | `BonusQueue.java`, `BonusWorker.java`, `IMDTravelController.creditBonusNow` | `tests/scripts/teste-p5-bonus.sh` |
+| **P6** Compra possível sob Tempo e Resposta | Cache do último valor válido (Data Reset, 41; Marked Data, 56) | `FallbackCache.java`, `AirlinesHubClient.flight`, `ExchangeClient.convert` | `tests/scripts/teste-p6-cache.sh` |
+| **P7** Falha rápida e volta sozinha | Circuit breaker por dependência (Quarantine, 28); limite de compras simultâneas (Shed Load, 49; Protective Automatic Controls, 48) | `DependencyCircuitBreaker.java`, `IMDTravelController.buyTicket` | `tests/scripts/teste-p7-breaker.sh` |
+
+## Testes da Parte 2
+
+Requerem `docker compose`, `curl` e `jq`, com o sistema no ar. Cada script liga e desliga as falhas sozinho.
+
+```bash
+tests/scripts/testes-parte2.sh         # todos, de P1 a P7, com um resumo no fim (~10 min)
+tests/scripts/testes-parte2.sh p4 p7   # só os indicados
+tests/scripts/teste-p1-prazo.sh        # um teste sozinho
+bash tests/scripts/cenario.sh crash    # observa um cenário (normal | tempo | omissao | resposta | crash)
+```
+
+As funções comuns aos testes ficam em `tests/scripts/comum.sh`.
+
+| Script | O que verifica |
+|---|---|
+| `teste-p1-prazo.sh` | Toda compra responde em menos de 5 s com Tempo no `/flight`, com Omissão no `/sell`, com cada dependência pausada (`docker compose pause`) e com 10 compras simultâneas, com e sem Tempo no `/flight` |
+| `teste-p2-taxa.sh` | Com toda taxa do `/convert` errada: com o cache vazio, nenhuma compra sai `201` nem devolve valor; com uma taxa válida em cache, as compras saem `201` com taxa em [5, 6] e `valueBRL = valueUSD × rate`. Nenhuma venda do teste em `/sales` tem taxa fora da faixa |
+| `teste-p3-assento.sh` | Com Omissão no `/sell`, cada compra chega ao `/sell` no máximo uma vez (log do AirlinesHub) e os assentos consumidos não passam do número de compras. Com o Fidelity em Crash, cada compra confirmada consome exatamente um assento |
+| `teste-p4-honesta.sh` | Sem falha: `201`, `degraded=false` e `/sell` confirmado no log. Com Omissão no `/sell`: nunca `201`, e sim `200` com `degraded=true`. Com o Fidelity em Crash: `201` com `degraded=true`, `degradations` não vazia e `/sell` confirmado |
+| `teste-p5-bonus.sh` | Com o Fidelity em Crash, as compras respondem `201` em menos de 5 s, com `bonus-pending`. Os bônus ficam na fila e sobrevivem a um reinício do IMDTravel. Quando o Fidelity volta, a fila esvazia sozinha e cada compra recebe exatamente um bônus, sem repetição depois |
+| `teste-p7-breaker.sh` | Com o AirlinesHub pausado, o circuito abre e as últimas compras respondem em menos de 0,3 s; depois do unpause, sem reiniciar nada, a compra volta a sair `201` sem degradação e o circuito fecha. Com toda taxa do `/convert` errada, o circuito do Exchange abre e o `/convert` deixa de receber uma chamada por compra |
+| `teste-p6-cache.sh` | Uma compra sem falha guarda a taxa e o preço no cache. Com a falha ligada (sem reiniciar o IMDTravel), a compra seguinte responde `201` com `rate-cached` ou `flight-cached`, usa o mesmo valor da anterior, fica em menos de 5 s, e o log da dependência confirma que a falha atingiu aquela compra |
+
+### Evidências da Parte 2 (`tests/evidence/`)
+
+| Arquivo | Execução |
+|---|---|
+| `parte2-baseline-*.txt` | `cenario.sh` nos cinco cenários, com o IMDTravel da tag `BASELINE`: o estrago antes da tolerância |
+| `parte2-ft-*.txt` | `cenario.sh` nos mesmos cenários, com o IMDTravel tolerante a falhas |

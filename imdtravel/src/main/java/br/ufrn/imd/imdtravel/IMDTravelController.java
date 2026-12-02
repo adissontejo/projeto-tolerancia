@@ -33,6 +33,7 @@ public class IMDTravelController {
     private final AirlinesHubClient airlinesHub;
     private final ExchangeClient exchange;
     private final FidelityClient fidelity;
+    private final BonusQueue bonusQueue;
     private final SalesLog salesLog;
     private final Duration buyDeadline;
     private final DependencyCircuitBreaker breakers;
@@ -43,6 +44,7 @@ public class IMDTravelController {
         AirlinesHubClient airlinesHub,
         ExchangeClient exchange,
         FidelityClient fidelity,
+        BonusQueue bonusQueue,
         SalesLog salesLog,
         DependencyCircuitBreaker breakers,
         FallbackCache cache,
@@ -52,6 +54,7 @@ public class IMDTravelController {
         this.airlinesHub = airlinesHub;
         this.exchange = exchange;
         this.fidelity = fidelity;
+        this.bonusQueue = bonusQueue;
         this.salesLog = salesLog;
         this.breakers = breakers;
         this.cache = cache;
@@ -80,7 +83,7 @@ public class IMDTravelController {
         body.put("cacheAgesMs", cache.ages());
         body.put("inFlight", inFlight.getQueueLength());
         body.put("availableSlots", inFlight.availablePermits());
-        body.put("bonusQueueSize", 0);
+        body.put("bonusQueueSize", bonusQueue.size());
         return body;
     }
 
@@ -96,7 +99,17 @@ public class IMDTravelController {
         }
 
         try {
-            return executePurchase(request, correlationId);
+            if (!bonusQueue.reserve()) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.RETRY_AFTER, "2")
+                    .body(Map.of("error", "bonus-queue-full"));
+            }
+
+            try {
+                return executePurchase(request, correlationId);
+            } finally {
+                bonusQueue.release();
+            }
         } finally {
             inFlight.release();
         }
@@ -130,7 +143,14 @@ public class IMDTravelController {
 
         long bonus = flightResult.flight().priceUSD().longValue();
 
-        fidelity.bonus(request.user(), bonus, correlationId, deadline);
+        if (!creditBonusNow(request.user(), bonus, correlationId, deadline)) {
+            try {
+                bonusQueue.add(new BonusQueue.PendingBonus(correlationId, request.user(), bonus));
+            } catch (IOException e) {
+                JsonLogger.log(correlationId, "bonus.fila.erro", 0, Map.of("user", request.user(), "bonus", bonus));
+            }
+            degradations.add("bonus-pending");
+        }
 
         BigDecimal valueBRL = flightResult.flight().priceUSD()
             .multiply(conversionResult.conversion().rate())
@@ -151,6 +171,15 @@ public class IMDTravelController {
             request.flight(), request.day(), request.user(), flightResult.flight().priceUSD(), valueBRL,
             conversionResult.conversion().rate(), conversionResult.conversion().asOf(), bonus,
             !degradations.isEmpty(), degradations));
+    }
+
+    private boolean creditBonusNow(String user, long bonus, String correlationId, Deadline deadline) {
+        try {
+            fidelity.bonus(user, bonus, correlationId, deadline);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     @GetMapping("/sales")
