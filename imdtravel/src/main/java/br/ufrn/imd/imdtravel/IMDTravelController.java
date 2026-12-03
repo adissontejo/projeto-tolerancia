@@ -138,7 +138,18 @@ public class IMDTravelController {
         try {
             sale = airlinesHub.sell(request.flight(), request.day(), correlationId, deadline);
         } catch (AirlinesHubClient.SaleUnknownException e) {
-            return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "sale-unknown"));
+            salesLog.appendUncertain(new SalesLog.UncertainSale(correlationId, request.flight(), request.day(),
+                request.user(), Instant.now().toString()));
+
+            degradations.add("sale-unknown");
+
+            BigDecimal valueBRL = flightResult.flight().priceUSD()
+                .multiply(conversionResult.conversion().rate())
+                .setScale(2, RoundingMode.HALF_UP);
+
+            return ResponseEntity.ok(new BuyTicketResponse(null, request.flight(), request.day(), request.user(),
+                flightResult.flight().priceUSD(), valueBRL, conversionResult.conversion().rate(),
+                conversionResult.conversion().asOf(), 0, true, degradations));
         }
 
         long bonus = flightResult.flight().priceUSD().longValue();

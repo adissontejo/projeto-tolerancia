@@ -50,7 +50,7 @@ cliente ──POST /buyTicket──▶ IMDTravel ──1. GET  /flight ──▶
 - **Bônus** = parte inteira do preço em dólar.
 - **AirlinesHub:** o preço é determinístico (sempre o mesmo para o mesmo voo); `POST /sell` leva de 300 a 900 ms, sorteados por requisição; o decremento do estoque é atômico (`AtomicInteger` com `compareAndSet`), então o estoque nunca fica negativo e o último assento não é vendido duas vezes.
 - **Exchange:** a taxa começa em 5,50 e, a cada 10 segundos, varia até ±0,3%, sempre dentro da faixa de 5,00 a 6,00. Entre duas atualizações, todas as chamadas devolvem o mesmo valor e o mesmo `asOf`.
-- **IMDTravel:** grava cada compra concluída em `sales.jsonl`, no volume nomeado `imdtravel-sales`, com `correlationId`, `transactionId`, voo, dia, usuário, valores e instante.
+- **IMDTravel:** grava cada compra concluída em `sales.jsonl`, no volume nomeado `imdtravel-sales`, com `correlationId`, `transactionId`, voo, dia, usuário, valores e instante. Cada venda incerta vai para `uncertain-sales.jsonl`, no mesmo volume, com `correlationId`, voo, dia, usuário e instante.
 
 ### Respostas do `POST /buyTicket`
 
@@ -225,7 +225,7 @@ Os campos da Parte 1 continuam. A resposta de uma compra concluída ganha dois c
 | Situação | Status | Corpo |
 |---|---|---|
 | Compra concluída | `201` | campos da Parte 1 + `degraded` e `degradations` |
-| Venda incerta (sem resposta do `POST /sell`) | `202` | `{ "status": "sale-unknown" }` |
+| Venda incerta (sem resposta do `POST /sell`) | `200` | campos da Parte 1 com `transactionId: null` e `bonus: 0`, `degraded: true` e `sale-unknown` em `degradations` |
 | Voo ou dia inexistente | `404` | `{ "error": "not-found" }` |
 | Voo esgotado | `409` | `{ "error": "sold-out" }` |
 | Pedido inválido | `400` | `{ "error": "invalid-request" }` |
@@ -243,6 +243,7 @@ Os campos da Parte 1 continuam. A resposta de uma compra concluída ganha dois c
 | `flight-cached` | O `GET /flight` falhou ou estourou o timeout | O preço veio do cache, com idade de no máximo `FLIGHT_CACHE_MAX_AGE_MS` |
 | `rate-cached` | O `GET /convert` falhou, estourou o timeout ou trouxe taxa inválida | A taxa veio do cache, com idade de no máximo `RATE_CACHE_MAX_AGE_MS` |
 | `bonus-pending` | O `POST /bonus` falhou durante a compra | O bônus foi para a fila persistente e será creditado quando o Fidelity voltar |
+| `sale-unknown` | O `POST /sell` não respondeu a tempo | Não dá para saber se a venda aconteceu. Ela não entra em `sales.jsonl` e fica registrada em `uncertain-sales.jsonl`, no mesmo volume, para conferência posterior |
 
 ### `GET /status`
 
