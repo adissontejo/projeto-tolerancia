@@ -1,8 +1,4 @@
-== P1: dependência pausada (docker compose pause <svc>)
-   airlineshub pausado: status/tempo=500 0.970979 corpo={"error":"dependency-failure"}
-   exchange pausado: status/tempo=500 0.542618 corpo={"error":"dependency-failure"}
-   fidelity pausado: status/tempo=500 1.107682 corpo={"error":"dependency-failure"}
-
-== Compra depois de despausar
-{"transactionId":"519062b3-3abb-4122-ae44-a924fa111078","flight":"IMD100","day":"2026-12-02","user":"pausa","valueUSD":362.75,"valueBRL":2001.98,"rate":5.5189,"rateAsOf":"2026-11-24T19:30:02.159514838Z","bonus":362,"degraded":false,"degradations":[]}
-   status=201 tempo=0.632680s
+ Container airlineshub  Paused
+{"error":"dependency-failure"}
+status=500 tempo=0.954579s
+ Container airlineshub  Unpaused

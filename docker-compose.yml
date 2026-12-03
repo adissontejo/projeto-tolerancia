@@ -85,6 +85,8 @@ services:
       BREAKER_FAILURE_THRESHOLD: ${BREAKER_FAILURE_THRESHOLD:-3}
       BREAKER_OPEN_MS: ${BREAKER_OPEN_MS:-5000}
       MAX_IN_FLIGHT: ${MAX_IN_FLIGHT:-20}
+      BONUS_QUEUE_MAX: ${BONUS_QUEUE_MAX:-1000}
+      BONUS_RETRY_MS: ${BONUS_RETRY_MS:-1000}
     volumes:
       - imdtravel-sales:/app/data/sales
     networks:

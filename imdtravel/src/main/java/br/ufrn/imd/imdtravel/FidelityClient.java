@@ -2,6 +2,8 @@ package br.ufrn.imd.imdtravel;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 
@@ -34,7 +36,16 @@ public class FidelityClient {
                 .header(RequestLoggingFilter.CORRELATION_HEADER, correlationId)
                 .body(new BonusRequest(user, bonus))
                 .retrieve()
-                .toBodilessEntity()
+                .toBodilessEntity(),
+            this::isDependencyFailure
         );
+    }
+
+    private boolean isDependencyFailure(Throwable e) {
+        if (e instanceof RestClientResponseException responseException) {
+            return responseException.getStatusCode().is5xxServerError();
+        }
+
+        return e instanceof RestClientException || e instanceof Deadline.ExceededException;
     }
 }
