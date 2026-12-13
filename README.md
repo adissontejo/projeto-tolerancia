@@ -193,7 +193,7 @@ Os itens que o script não cobre foram verificados manualmente, de forma isolada
 
 # Parte 2 — Tolerância a falhas
 
-Na Parte 2, os três serviços de dependência são as imagens publicadas com a tag `parte2`, que trazem um modelo de falhas ligado por variáveis de ambiente ([Injeção de falhas](FALHAS.md)). **Só o IMDTravel muda.** Cada serviço continua sendo um único container, e nenhuma dependência é alterada.
+Na Parte 2, os três serviços de dependência são as imagens publicadas com a tag `parte2`, que trazem um modelo de falhas ligado por variáveis de ambiente (veja a documentação de injeção de falhas do professor). **Só o IMDTravel muda.** Cada serviço continua sendo um único container, e nenhuma dependência é alterada.
 
 | Chamada | Falha injetada | O que o IMDTravel vê |
 |---|---|---|
@@ -208,7 +208,7 @@ Na Parte 2, os três serviços de dependência são as imagens publicadas com a 
 docker compose up -d --build --wait   # sobe os quatro serviços, sem nenhuma falha ligada
 ```
 
-Todas as variáveis `FAULT_*` têm padrão `0` no `docker-compose.yml`. Para ligar uma falha, recria-se o container da dependência com a variável e reinicia-se o IMDTravel (veja [Injeção de falhas](FALHAS.md#3-como-ligar)):
+Todas as variáveis `FAULT_*` têm padrão `0` no `docker-compose.yml`. Para ligar uma falha, recria-se o container da dependência com a variável e reinicia-se o IMDTravel:
 
 ```bash
 FAULT_BONUS_P=1 FAULT_BONUS_TTL_SEC=10 docker compose up -d --wait fidelity
@@ -344,3 +344,41 @@ As funções comuns aos testes ficam em `tests/scripts/comum.sh`.
 |---|---|
 | `parte2-baseline-*.txt` | `cenario.sh` nos cinco cenários, com o IMDTravel da tag `BASELINE`: o estrago antes da tolerância |
 | `parte2-ft-*.txt` | `cenario.sh` nos mesmos cenários, com o IMDTravel tolerante a falhas |
+
+# Parte 3 — Explicar e demonstrar a tolerância a falhas
+
+- **Relatório:** [PREENCHER: link do PDF no repositório]
+- **Vídeo:** [PREENCHER: link do vídeo, acessível sem pedido de permissão]
+- **Evidências:** [`evidencias/`](evidencias/README.md): o script, as saídas das execuções e como lê-las.
+
+## Como rodar
+
+O mesmo script roda as duas versões, com as quatro falhas ligadas e os mesmos parâmetros.
+Para trocar de versão, só muda a tag.
+
+```
+evidencias/comparar-versoes.sh preparar                # constrói o IMDTravel das duas tags
+evidencias/comparar-versoes.sh rodar BASELINE          # uma execução contra uma tag
+evidencias/comparar-versoes.sh rodar FAULT-TOLERANT
+evidencias/comparar-versoes.sh ambas                   # as duas e a tabela comparativa
+evidencias/comparar-versoes.sh tabela <dir> <dir>      # só a tabela, de execuções já feitas
+```
+
+**Cuidado:** cada execução começa com `docker compose down -v`, que apaga o estado do
+IMDTravel que estiver rodando nesta pasta.
+
+## Parâmetros usados
+
+| Parâmetro | Valor | Variável |
+|---|---|---|
+| Compras por execução | 150, espalhadas pelos 21 pares (voo, dia) | `COMPRAS` |
+| Chegada | uma compra a cada 250 ms, sem esperar as anteriores | `INTERVALO_MS` |
+| Espera máxima do cliente | 60 s | `MAX_TIME` |
+| Prazo total contado | 5000 ms (P1) | `PRAZO_MS` |
+| Tempo no `GET /flight` | p = 0,05, ttlSec = 2 | `FAULT_FLIGHT_P`, `FAULT_FLIGHT_TTL_SEC` |
+| Omissão no `POST /sell` | p = 0,05, ttlSec = 2 | `FAULT_SELL_P`, `FAULT_SELL_TTL_SEC` |
+| Resposta no `GET /convert` | p = 0,15, ttlSec = 0 | `FAULT_CONVERT_P`, `FAULT_CONVERT_TTL_SEC` |
+| Crash no `POST /bonus` | p = 0,05, ttlSec = 3 | `FAULT_BONUS_P`, `FAULT_BONUS_TTL_SEC` |
+
+Esses são os padrões do script. Para mudar, passe a variável na frente do comando, por
+exemplo `INTERVALO_MS=20 evidencias/comparar-versoes.sh ambas`.
