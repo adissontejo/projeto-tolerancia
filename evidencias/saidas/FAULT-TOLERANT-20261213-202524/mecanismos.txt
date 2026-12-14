@@ -1,0 +1,119 @@
+Evidências dos mecanismos — tag FAULT-TOLERANT
+(caminho de cada exemplo pelos logs: hora, serviço, evento, detalhes)
+
+-- Prazo total: 0 compra(s) acima de 5000 ms; máximo 1722 ms
+
+-- Prazo total: 0 compra(s) com "error":"deadline-exceeded"
+
+-- Venda incerta: 7 compra(s) com "sale-unknown"
+   exemplo: fault-tolerant-1797204324-0098
+      23:26:11.042  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:26:11.046  exchange  requisicao.recebida  /convert
+      23:26:11.048  exchange  resposta.enviada  ms=2  /convert  status=200
+      23:26:11.055  airlineshub  falha.disparada
+      23:26:11.055  airlineshub  requisicao.recebida  /sell
+      23:26:11.789  airlineshub  falha.aplicada  ms=1266  statusOmitido=201
+      23:26:12.261  imdtravel  resposta.enviada  ms=1218  /buyTicket  status=200
+      23:26:13.056  airlineshub  resposta.omitida  ms=2001  /sell  statusOmitido=201
+
+-- Validação da taxa (sem cache): 0 compra(s) com "error":"invalid-rate"
+
+-- Cache da taxa: 26 compra(s) com "rate-cached"
+   exemplo: fault-tolerant-1797204324-0011
+      23:25:48.932  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:25:48.935  airlineshub  requisicao.recebida  /flight?flight=IMD200&day=2026-12-04
+      23:25:48.937  airlineshub  resposta.enviada  ms=1  /flight?flight=IMD200&day=2026-12-04  status=200
+      23:25:48.940  exchange  falha.disparada
+      23:25:48.940  exchange  requisicao.recebida  /convert
+      23:25:48.952  exchange  falha.corrupcao  variante=zero rateEnviado=0
+      23:25:48.954  exchange  falha.aplicada  ms=0
+      23:25:48.954  exchange  resposta.enviada  ms=13  /convert  status=200
+      23:25:48.959  airlineshub  requisicao.recebida  /sell
+      23:25:49.759  airlineshub  resposta.enviada  ms=800  /sell  status=201
+      23:25:49.766  imdtravel  venda.registrada  ms=833
+      23:25:49.769  imdtravel  resposta.enviada  ms=836  /buyTicket  status=201
+      23:25:58.752  fidelity  requisicao.recebida  /bonus
+      23:25:58.755  fidelity  resposta.enviada  ms=3  /bonus  status=201
+      23:25:58.756  imdtravel  bonus.creditado  ms=0
+
+-- Cache do preço: 34 compra(s) com "flight-cached"
+   exemplo: fault-tolerant-1797204324-0022
+      23:25:51.735  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:25:51.740  exchange  requisicao.recebida  /convert
+      23:25:51.742  exchange  resposta.enviada  ms=2  /convert  status=200
+      23:25:51.748  airlineshub  requisicao.recebida  /sell
+      23:25:52.353  airlineshub  resposta.enviada  ms=604  /sell  status=201
+      23:25:52.361  imdtravel  venda.registrada  ms=624
+      23:25:52.364  imdtravel  resposta.enviada  ms=629  /buyTicket  status=201
+      23:25:58.777  fidelity  requisicao.recebida  /bonus
+      23:25:58.779  fidelity  resposta.enviada  ms=2  /bonus  status=201
+      23:25:58.781  imdtravel  bonus.creditado  ms=0
+
+-- Circuit breaker: 28 compra(s) com "error":"dependency-circuit-open"
+   exemplo: fault-tolerant-1797204324-0020
+      23:25:51.222  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:25:51.226  imdtravel  resposta.enviada  ms=3  /buyTicket  status=503
+
+-- Fila de bônus: 47 compra(s) com "bonus-pending"
+   exemplo: fault-tolerant-1797204324-0001
+      23:25:46.389  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:25:46.498  airlineshub  requisicao.recebida  /flight?flight=IMD100&day=2026-12-01
+      23:25:46.532  airlineshub  resposta.enviada  ms=33  /flight?flight=IMD100&day=2026-12-01  status=200
+      23:25:46.559  exchange  requisicao.recebida  /convert
+      23:25:46.577  exchange  resposta.enviada  ms=17  /convert  status=200
+      23:25:46.590  airlineshub  requisicao.recebida  /sell
+      23:25:47.323  airlineshub  resposta.enviada  ms=733  /sell  status=201
+      23:25:47.346  fidelity  requisicao.recebida  /bonus
+      23:25:47.442  fidelity  resposta.enviada  ms=95  /bonus  status=201
+      23:25:47.445  imdtravel  venda.registrada  ms=1011
+      23:25:47.451  imdtravel  resposta.enviada  ms=1061  /buyTicket  status=201
+      23:25:52.670  fidelity  requisicao.recebida  /bonus
+      23:25:52.673  fidelity  resposta.enviada  ms=2  /bonus  status=201
+      23:25:52.674  imdtravel  bonus.creditado  ms=0
+
+-- Limite de compras simultâneas: 0 compra(s) com "error":"too-many-requests"
+
+-- Circuit breaker no GET /status: cada mudança de estado (hora UTC)
+   23:25:45  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+   23:25:48  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=OPEN
+   23:25:51  airlineshub-flight=OPEN airlineshub-sell=CLOSED exchange=CLOSED fidelity=OPEN
+   23:25:53  airlineshub-flight=OPEN airlineshub-sell=CLOSED exchange=OPEN fidelity=OPEN
+   23:25:56  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=OPEN fidelity=OPEN
+   23:25:58  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+   23:26:09  airlineshub-flight=OPEN airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+   23:26:13  airlineshub-flight=OPEN airlineshub-sell=OPEN exchange=CLOSED fidelity=CLOSED
+   23:26:14  airlineshub-flight=CLOSED airlineshub-sell=OPEN exchange=CLOSED fidelity=CLOSED
+   23:26:18  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+   23:26:22  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=OPEN
+   23:26:26  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=HALF_OPEN
+   23:26:27  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+
+-- GET /status ao longo da execução
+   menor availableSlots: 14
+   maior bonusQueueSize: 23
+
+-- Eventos do log (contagem por serviço)
+        21 airlineshub falha.aplicada
+         5 airlineshub falha.disparada
+         5 airlineshub falha.janela.fechada
+       250 airlineshub requisicao.recebida
+       243 airlineshub resposta.enviada
+         7 airlineshub resposta.omitida
+        13 exchange falha.aplicada
+        13 exchange falha.corrupcao
+        13 exchange falha.disparada
+       124 exchange requisicao.recebida
+       124 exchange resposta.enviada
+         3 fidelity falha.aplicada
+         3 fidelity falha.crash.fim
+         3 fidelity falha.crash.inicio
+         3 fidelity falha.disparada
+         3 fidelity falha.janela.fechada
+       115 fidelity requisicao.recebida
+       112 fidelity resposta.enviada
+         3 fidelity resposta.omitida
+         1 imdtravel bonus.adiado
+        47 imdtravel bonus.creditado
+       197 imdtravel requisicao.recebida
+       197 imdtravel resposta.enviada
+       110 imdtravel venda.registrada

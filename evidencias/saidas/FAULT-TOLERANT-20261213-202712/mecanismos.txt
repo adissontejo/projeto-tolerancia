@@ -1,0 +1,109 @@
+Evidências dos mecanismos — tag FAULT-TOLERANT
+(caminho de cada exemplo pelos logs: hora, serviço, evento, detalhes)
+
+-- Prazo total: 0 compra(s) acima de 5000 ms; máximo 1701 ms
+
+-- Prazo total: 0 compra(s) com "error":"deadline-exceeded"
+
+-- Venda incerta: 20 compra(s) com "sale-unknown"
+   exemplo: fault-tolerant-1797204432-0003
+      23:27:33.187  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:27:33.338  airlineshub  requisicao.recebida  /flight?flight=IMD100&day=2026-12-03
+      23:27:33.398  airlineshub  resposta.enviada  ms=59  /flight?flight=IMD100&day=2026-12-03  status=200
+      23:27:33.518  exchange  requisicao.recebida  /convert
+      23:27:33.520  exchange  falha.disparada
+      23:27:33.617  exchange  falha.corrupcao  variante=absurdo rateEnviado=5.51E+4
+      23:27:33.629  exchange  falha.aplicada  ms=0
+      23:27:33.633  exchange  resposta.enviada  ms=114  /convert  status=200
+      23:27:33.723  airlineshub  requisicao.recebida  /sell
+      23:27:34.409  airlineshub  falha.aplicada  ms=1313  statusOmitido=201
+      23:27:34.883  imdtravel  resposta.enviada  ms=1696  /buyTicket  status=200
+      23:27:35.723  airlineshub  resposta.omitida  ms=2000  /sell  statusOmitido=201
+
+-- Validação da taxa (sem cache): 0 compra(s) com "error":"invalid-rate"
+
+-- Cache da taxa: 21 compra(s) com "rate-cached"
+   exemplo: fault-tolerant-1797204432-0002
+      23:27:33.178  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:27:33.334  airlineshub  requisicao.recebida  /flight?flight=IMD100&day=2026-12-02
+      23:27:33.405  airlineshub  resposta.enviada  ms=70  /flight?flight=IMD100&day=2026-12-02  status=200
+      23:27:33.506  exchange  requisicao.recebida  /convert
+      23:27:33.511  exchange  falha.disparada
+      23:27:33.608  exchange  falha.corrupcao  variante=absurdo rateEnviado=5.51E+7
+      23:27:33.630  exchange  falha.aplicada  ms=0
+      23:27:33.634  exchange  resposta.enviada  ms=127  /convert  status=200
+      23:27:33.697  airlineshub  requisicao.recebida  /sell
+      23:27:34.672  airlineshub  resposta.enviada  ms=974  /sell  status=201
+      23:27:34.714  imdtravel  venda.registrada  ms=1480
+      23:27:34.719  imdtravel  resposta.enviada  ms=1540  /buyTicket  status=201
+      23:27:46.790  fidelity  requisicao.recebida  /bonus
+      23:27:46.795  fidelity  resposta.enviada  ms=5  /bonus  status=201
+      23:27:46.798  imdtravel  bonus.creditado  ms=0
+
+-- Cache do preço: 0 compra(s) com "flight-cached"
+
+-- Circuit breaker: 67 compra(s) com "error":"dependency-circuit-open"
+   exemplo: fault-tolerant-1797204432-0071
+      23:27:34.902  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:27:34.911  airlineshub  requisicao.recebida  /flight?flight=IMD200&day=2026-12-01
+      23:27:34.914  airlineshub  resposta.enviada  ms=2  /flight?flight=IMD200&day=2026-12-01  status=200
+      23:27:34.932  imdtravel  resposta.enviada  ms=30  /buyTicket  status=503
+
+-- Fila de bônus: 8 compra(s) com "bonus-pending"
+   exemplo: fault-tolerant-1797204432-0001
+      23:27:33.169  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:27:33.339  airlineshub  requisicao.recebida  /flight?flight=IMD100&day=2026-12-01
+      23:27:33.402  airlineshub  resposta.enviada  ms=62  /flight?flight=IMD100&day=2026-12-01  status=200
+      23:27:33.507  exchange  requisicao.recebida  /convert
+      23:27:33.564  exchange  resposta.enviada  ms=56  /convert  status=200
+      23:27:33.610  airlineshub  requisicao.recebida  /sell
+      23:27:34.520  airlineshub  resposta.enviada  ms=909  /sell  status=201
+      23:27:34.566  imdtravel  venda.registrada  ms=1333
+      23:27:34.567  imdtravel  resposta.enviada  ms=1397  /buyTicket  status=201
+      23:27:39.735  fidelity  requisicao.recebida  /bonus
+      23:27:39.739  fidelity  resposta.enviada  ms=4  /bonus  status=201
+      23:27:39.741  imdtravel  bonus.creditado  ms=0
+
+-- Limite de compras simultâneas: 51 compra(s) com "error":"too-many-requests"
+   exemplo: fault-tolerant-1797204432-0021
+      23:27:33.674  imdtravel  requisicao.recebida  ms=0  /buyTicket
+      23:27:33.700  imdtravel  resposta.enviada  ms=26  /buyTicket  status=503
+
+-- Circuit breaker no GET /status: cada mudança de estado (hora UTC)
+   23:27:32  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=CLOSED fidelity=CLOSED
+   23:27:34  airlineshub-flight=CLOSED airlineshub-sell=CLOSED exchange=OPEN fidelity=CLOSED
+   23:27:35  airlineshub-flight=CLOSED airlineshub-sell=OPEN exchange=OPEN fidelity=OPEN
+   23:27:37  airlineshub-flight=OPEN airlineshub-sell=OPEN exchange=OPEN fidelity=OPEN
+   23:27:39  airlineshub-flight=OPEN airlineshub-sell=OPEN exchange=HALF_OPEN fidelity=OPEN
+   23:27:40  airlineshub-flight=OPEN airlineshub-sell=HALF_OPEN exchange=HALF_OPEN fidelity=CLOSED
+   23:27:42  airlineshub-flight=HALF_OPEN airlineshub-sell=HALF_OPEN exchange=HALF_OPEN fidelity=OPEN
+
+-- GET /status ao longo da execução
+   menor availableSlots: 0
+   maior bonusQueueSize: 8
+
+-- Eventos do log (contagem por serviço)
+        42 airlineshub falha.aplicada
+         4 airlineshub falha.disparada
+         3 airlineshub falha.janela.fechada
+       152 airlineshub requisicao.recebida
+       132 airlineshub resposta.enviada
+        20 airlineshub resposta.omitida
+         7 exchange falha.aplicada
+         7 exchange falha.corrupcao
+         7 exchange falha.disparada
+        18 exchange requisicao.recebida
+        18 exchange resposta.enviada
+         2 fidelity falha.aplicada
+         2 fidelity falha.crash.fim
+         2 fidelity falha.crash.inicio
+         2 fidelity falha.disparada
+         2 fidelity falha.janela.fechada
+        15 fidelity requisicao.recebida
+        13 fidelity resposta.enviada
+         2 fidelity resposta.omitida
+         3 imdtravel bonus.adiado
+         8 imdtravel bonus.creditado
+       171 imdtravel requisicao.recebida
+       171 imdtravel resposta.enviada
+        12 imdtravel venda.registrada

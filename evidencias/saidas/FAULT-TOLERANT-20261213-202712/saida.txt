@@ -1,0 +1,197 @@
+
+== Execução contra a tag FAULT-TOLERANT (35872a0)
+   150 compras, uma a cada 20 ms, distribuídas entre os 21 pares (voo, dia)
+   Tempo    FAULT_FLIGHT_P=0.05 FAULT_FLIGHT_TTL_SEC=2
+   Omissão  FAULT_SELL_P=0.05 FAULT_SELL_TTL_SEC=2
+   Resposta FAULT_CONVERT_P=0.15 FAULT_CONVERT_TTL_SEC=0
+   Crash    FAULT_BONUS_P=0.05 FAULT_BONUS_TTL_SEC=3
+
+== Estado limpo: derrubando tudo, com o volume, e subindo com as quatro falhas
+   pronto
+
+== Compras (hora UTC, nº, voo, dia, status, tempo, resultado)
+   23:27:33  #21   IMD300  2026-12-07  503    0.051s  too-many-requests
+   23:27:33  #22   IMD100  2026-12-01  503    0.044s  too-many-requests
+   23:27:33  #23   IMD100  2026-12-02  503    0.027s  too-many-requests
+   23:27:33  #25   IMD100  2026-12-04  503    0.020s  too-many-requests
+   23:27:33  #24   IMD100  2026-12-03  503    0.015s  too-many-requests
+   23:27:33  #27   IMD100  2026-12-06  503    0.012s  too-many-requests
+   23:27:33  #26   IMD100  2026-12-05  503    0.016s  too-many-requests
+   23:27:33  #28   IMD100  2026-12-07  503    0.007s  too-many-requests
+   23:27:33  #29   IMD200  2026-12-01  503    0.010s  too-many-requests
+   23:27:33  #30   IMD200  2026-12-02  503    0.005s  too-many-requests
+   23:27:33  #31   IMD200  2026-12-03  503    0.004s  too-many-requests
+   23:27:33  #32   IMD200  2026-12-04  503    0.003s  too-many-requests
+   23:27:33  #33   IMD200  2026-12-05  503    0.003s  too-many-requests
+   23:27:33  #34   IMD200  2026-12-06  503    0.003s  too-many-requests
+   23:27:33  #35   IMD200  2026-12-07  503    0.003s  too-many-requests
+   23:27:33  #36   IMD300  2026-12-01  503    0.004s  too-many-requests
+   23:27:33  #37   IMD300  2026-12-02  503    0.003s  too-many-requests
+   23:27:33  #38   IMD300  2026-12-03  503    0.004s  too-many-requests
+   23:27:34  #39   IMD300  2026-12-04  503    0.004s  too-many-requests
+   23:27:34  #40   IMD300  2026-12-05  503    0.003s  too-many-requests
+   23:27:34  #41   IMD300  2026-12-06  503    0.003s  too-many-requests
+   23:27:34  #42   IMD300  2026-12-07  503    0.003s  too-many-requests
+   23:27:34  #43   IMD100  2026-12-01  503    0.003s  too-many-requests
+   23:27:34  #44   IMD100  2026-12-02  503    0.003s  too-many-requests
+   23:27:34  #45   IMD100  2026-12-03  503    0.003s  too-many-requests
+   23:27:34  #46   IMD100  2026-12-04  503    0.006s  too-many-requests
+   23:27:34  #47   IMD100  2026-12-05  503    0.003s  too-many-requests
+   23:27:34  #48   IMD100  2026-12-06  503    0.004s  too-many-requests
+   23:27:33  #8    IMD200  2026-12-01  201    0.942s  valueBRL=2316.96 rate=5.5100
+   23:27:33  #14   IMD200  2026-12-07  201    0.795s  valueBRL=2721.94 rate=5.5100
+   23:27:33  #5    IMD100  2026-12-05  201    1.036s  valueBRL=2201.25 rate=5.5100
+   23:27:34  #52   IMD200  2026-12-03  503    0.004s  too-many-requests
+   23:27:34  #53   IMD200  2026-12-04  503    0.006s  too-many-requests
+   23:27:34  #54   IMD200  2026-12-05  503    0.007s  too-many-requests
+   23:27:33  #7    IMD100  2026-12-07  201    1.153s  valueBRL=2336.24 rate=5.5100
+   23:27:33  #15   IMD300  2026-12-01  201    1.086s  valueBRL=2812.86 rate=5.5100  bonus-pending
+   23:27:33  #4    IMD100  2026-12-04  201    1.383s  valueBRL=2133.75 rate=5.5100  bonus-pending
+   23:27:33  #12   IMD200  2026-12-05  201    1.156s  valueBRL=2586.95 rate=5.5100  bonus-pending
+   23:27:33  #1    IMD100  2026-12-01  201    1.401s  valueBRL=1931.26 rate=5.5100  bonus-pending
+   23:27:33  #10   IMD200  2026-12-03  201    1.294s  valueBRL=2451.95 rate=5.5100  rate-cached,bonus-pending
+   23:27:33  #11   IMD200  2026-12-04  201    1.337s  valueBRL=2519.45 rate=5.5100  rate-cached,bonus-pending
+   23:27:33  #6    IMD100  2026-12-06  201    1.471s  valueBRL=2268.74 rate=5.5100  bonus-pending
+   23:27:33  #2    IMD100  2026-12-02  201    1.544s  valueBRL=1998.75 rate=5.5100  rate-cached,bonus-pending
+   23:27:34  #64   IMD100  2026-12-01  503    0.015s  too-many-requests
+   23:27:34  #65   IMD100  2026-12-02  503    0.016s  too-many-requests
+   23:27:34  #66   IMD100  2026-12-03  503    0.008s  too-many-requests
+   23:27:34  #67   IMD100  2026-12-04  503    0.011s  too-many-requests
+   23:27:34  #68   IMD100  2026-12-05  503    0.005s  too-many-requests
+   23:27:34  #69   IMD100  2026-12-06  503    0.005s  too-many-requests
+   23:27:34  #70   IMD100  2026-12-07  503    0.005s  too-many-requests
+   23:27:33  #13   IMD200  2026-12-06  200    1.447s  rate-cached,sale-unknown
+   23:27:33  #3    IMD100  2026-12-03  200    1.701s  rate-cached,sale-unknown
+   23:27:33  #9    IMD200  2026-12-02  200    1.569s  rate-cached,sale-unknown
+   23:27:33  #16   IMD300  2026-12-02  200    1.376s  rate-cached,sale-unknown
+   23:27:33  #17   IMD300  2026-12-03  200    1.369s  sale-unknown
+   23:27:33  #18   IMD300  2026-12-04  200    1.341s  sale-unknown
+   23:27:33  #19   IMD300  2026-12-05  200    1.316s  rate-cached,sale-unknown
+   23:27:34  #71   IMD200  2026-12-01  503    0.033s  dependency-circuit-open
+   23:27:33  #20   IMD300  2026-12-06  200    1.309s  rate-cached,sale-unknown
+   23:27:34  #72   IMD200  2026-12-02  503    0.024s  dependency-circuit-open
+   23:27:34  #73   IMD200  2026-12-03  503    0.013s  dependency-circuit-open
+   23:27:34  #74   IMD200  2026-12-04  503    0.012s  dependency-circuit-open
+   23:27:34  #75   IMD200  2026-12-05  503    0.011s  dependency-circuit-open
+   23:27:34  #76   IMD200  2026-12-06  503    0.011s  dependency-circuit-open
+   23:27:35  #77   IMD200  2026-12-07  503    0.009s  dependency-circuit-open
+   23:27:35  #78   IMD300  2026-12-01  503    0.010s  dependency-circuit-open
+   23:27:35  #79   IMD300  2026-12-02  503    0.009s  dependency-circuit-open
+   23:27:35  #80   IMD300  2026-12-03  503    0.009s  dependency-circuit-open
+   23:27:35  #81   IMD300  2026-12-04  503    0.008s  dependency-circuit-open
+   23:27:35  #82   IMD300  2026-12-05  503    0.009s  dependency-circuit-open
+   23:27:35  #83   IMD300  2026-12-06  503    0.008s  dependency-circuit-open
+   23:27:35  #84   IMD300  2026-12-07  503    0.010s  dependency-circuit-open
+   23:27:35  #85   IMD100  2026-12-01  503    0.010s  dependency-circuit-open
+   23:27:35  #86   IMD100  2026-12-02  503    0.011s  dependency-circuit-open
+   23:27:35  #87   IMD100  2026-12-03  503    0.011s  dependency-circuit-open
+   23:27:35  #88   IMD100  2026-12-04  503    0.012s  dependency-circuit-open
+   23:27:35  #89   IMD100  2026-12-05  503    0.012s  dependency-circuit-open
+   23:27:35  #90   IMD100  2026-12-06  503    0.014s  dependency-circuit-open
+   23:27:35  #91   IMD100  2026-12-07  503    0.015s  dependency-circuit-open
+   23:27:35  #92   IMD200  2026-12-01  503    0.010s  dependency-circuit-open
+   23:27:35  #93   IMD200  2026-12-02  503    0.009s  dependency-circuit-open
+   23:27:35  #94   IMD200  2026-12-03  503    0.009s  dependency-circuit-open
+   23:27:35  #95   IMD200  2026-12-04  503    0.009s  dependency-circuit-open
+   23:27:35  #96   IMD200  2026-12-05  503    0.009s  dependency-circuit-open
+   23:27:35  #97   IMD200  2026-12-06  503    0.012s  dependency-circuit-open
+   23:27:34  #49   IMD100  2026-12-07  200    1.225s  rate-cached,sale-unknown
+   23:27:35  #98   IMD200  2026-12-07  503    0.009s  dependency-circuit-open
+   23:27:35  #99   IMD300  2026-12-01  503    0.008s  dependency-circuit-open
+   23:27:34  #50   IMD200  2026-12-01  200    1.217s  rate-cached,sale-unknown
+   23:27:34  #51   IMD200  2026-12-02  200    1.223s  rate-cached,sale-unknown
+   23:27:35  #100  IMD300  2026-12-02  503    0.008s  dependency-circuit-open
+   23:27:35  #101  IMD300  2026-12-03  503    0.008s  dependency-circuit-open
+   23:27:35  #102  IMD300  2026-12-04  503    0.007s  dependency-circuit-open
+   23:27:35  #103  IMD300  2026-12-05  503    0.007s  dependency-circuit-open
+   23:27:35  #104  IMD300  2026-12-06  503    0.008s  dependency-circuit-open
+   23:27:35  #105  IMD300  2026-12-07  503    0.008s  dependency-circuit-open
+   23:27:35  #106  IMD100  2026-12-01  503    0.009s  dependency-circuit-open
+   23:27:35  #107  IMD100  2026-12-02  503    0.013s  dependency-circuit-open
+   23:27:35  #108  IMD100  2026-12-03  503    0.008s  dependency-circuit-open
+   23:27:35  #109  IMD100  2026-12-04  503    0.008s  dependency-circuit-open
+   23:27:34  #62   IMD300  2026-12-06  200    0.958s  rate-cached,sale-unknown
+   23:27:34  #59   IMD300  2026-12-03  200    1.017s  rate-cached,sale-unknown
+   23:27:34  #58   IMD300  2026-12-02  200    1.036s  rate-cached,sale-unknown
+   23:27:34  #57   IMD300  2026-12-01  200    1.101s  rate-cached,sale-unknown
+   23:27:34  #61   IMD300  2026-12-05  200    1.014s  rate-cached,sale-unknown
+   23:27:34  #63   IMD300  2026-12-07  200    0.960s  rate-cached,sale-unknown
+   23:27:34  #60   IMD300  2026-12-04  200    1.014s  rate-cached,sale-unknown
+   23:27:34  #55   IMD200  2026-12-06  200    1.313s  rate-cached,sale-unknown
+   23:27:34  #56   IMD200  2026-12-07  200    1.097s  rate-cached,sale-unknown
+   23:27:35  #110  IMD100  2026-12-05  503    0.017s  dependency-circuit-open
+   23:27:35  #111  IMD100  2026-12-06  503    0.010s  dependency-circuit-open
+   23:27:35  #112  IMD100  2026-12-07  503    0.011s  dependency-circuit-open
+   23:27:35  #113  IMD200  2026-12-01  503    0.008s  dependency-circuit-open
+   23:27:35  #114  IMD200  2026-12-02  503    0.008s  dependency-circuit-open
+   23:27:35  #115  IMD200  2026-12-03  503    0.011s  dependency-circuit-open
+   23:27:35  #116  IMD200  2026-12-04  503    0.008s  dependency-circuit-open
+   23:27:35  #117  IMD200  2026-12-05  503    0.008s  dependency-circuit-open
+   23:27:36  #138  IMD200  2026-12-05  503    0.009s  too-many-requests
+   23:27:36  #139  IMD200  2026-12-06  503    0.004s  too-many-requests
+   23:27:36  #140  IMD200  2026-12-07  503    0.005s  too-many-requests
+   23:27:36  #141  IMD300  2026-12-01  503    0.005s  too-many-requests
+   23:27:36  #142  IMD300  2026-12-02  503    0.003s  too-many-requests
+   23:27:36  #143  IMD300  2026-12-03  503    0.003s  too-many-requests
+   23:27:36  #144  IMD300  2026-12-04  503    0.007s  too-many-requests
+   23:27:36  #145  IMD300  2026-12-05  503    0.008s  too-many-requests
+   23:27:36  #146  IMD300  2026-12-06  503    0.013s  too-many-requests
+   23:27:36  #147  IMD300  2026-12-07  503    0.009s  too-many-requests
+   23:27:36  #148  IMD100  2026-12-01  503    0.014s  too-many-requests
+   23:27:36  #149  IMD100  2026-12-02  503    0.009s  too-many-requests
+   23:27:36  #150  IMD100  2026-12-03  503    0.012s  too-many-requests
+   23:27:35  #118  IMD200  2026-12-06  503    0.807s  dependency-circuit-open
+   23:27:35  #119  IMD200  2026-12-07  503    0.810s  dependency-circuit-open
+   23:27:35  #120  IMD300  2026-12-01  503    0.804s  dependency-circuit-open
+   23:27:35  #121  IMD300  2026-12-02  503    0.804s  dependency-circuit-open
+   23:27:35  #122  IMD300  2026-12-03  503    0.804s  dependency-circuit-open
+   23:27:36  #123  IMD300  2026-12-04  503    0.804s  dependency-circuit-open
+   23:27:36  #124  IMD300  2026-12-05  503    0.804s  dependency-circuit-open
+   23:27:36  #125  IMD300  2026-12-06  503    0.804s  dependency-circuit-open
+   23:27:36  #126  IMD300  2026-12-07  503    0.805s  dependency-circuit-open
+   23:27:36  #127  IMD100  2026-12-01  503    0.807s  dependency-circuit-open
+   23:27:36  #128  IMD100  2026-12-02  503    0.807s  dependency-circuit-open
+   23:27:36  #129  IMD100  2026-12-03  503    0.808s  dependency-circuit-open
+   23:27:36  #130  IMD100  2026-12-04  503    0.807s  dependency-circuit-open
+   23:27:36  #131  IMD100  2026-12-05  503    0.809s  dependency-circuit-open
+   23:27:36  #132  IMD100  2026-12-06  503    0.814s  dependency-circuit-open
+   23:27:36  #133  IMD100  2026-12-07  503    0.808s  dependency-circuit-open
+   23:27:36  #134  IMD200  2026-12-01  503    0.811s  dependency-circuit-open
+   23:27:36  #135  IMD200  2026-12-02  503    0.813s  dependency-circuit-open
+   23:27:36  #136  IMD200  2026-12-03  503    0.810s  dependency-circuit-open
+   23:27:36  #137  IMD200  2026-12-04  503    0.814s  dependency-circuit-open
+   150 compras em 4 s
+
+== Esperando a fila de bônus esvaziar (até 120s)
+   fila vazia depois de 6s
+
+== Balanço
+   lendo o estoque dos 21 pares no AirlinesHub...
+   compras tentadas                                 150
+   concluídas (201)                                12
+   venda incerta declarada (200 sale-unknown)       20
+   409 / 500 / 502 / 503 / 504                      0 / 0 / 0 / 118 / 0
+   sem resposta em 60s / outros códigos            0 / 0
+   tempo de resposta médio / p95 / máximo (ms)    375 / 1376 / 1701
+   acima do prazo total (5000 ms)                   0
+   máximo de compras simultâneas                  30
+   vendas registradas em /sales                     12
+   vendas com valor inválido em /sales             0  (taxa fora de [5.00, 6.00])
+   vendas incertas declaradas                       20
+   assentos consumidos no AirlinesHub               32
+   assentos consumidos sem venda registrada         20
+   bônus devidos (vendas registradas) × creditados 12 × 12
+   
+   erros por tipo:
+           67 dependency-circuit-open
+           51 too-many-requests
+   degradações declaradas nas respostas:
+           21 rate-cached
+           20 sale-unknown
+            8 bonus-pending
+
+== Evidências dos mecanismos
+   em evidencias/saidas/FAULT-TOLERANT-20261213-202712/mecanismos.txt
+
+== Saídas
+   evidencias/saidas/FAULT-TOLERANT-20261213-202712
