@@ -1,0 +1,22 @@
+compras tentadas                                 150
+concluídas (201)                                12
+venda incerta declarada (200 sale-unknown)       20
+409 / 500 / 502 / 503 / 504                      0 / 0 / 0 / 118 / 0
+sem resposta em 60s / outros códigos            0 / 0
+tempo de resposta médio / p95 / máximo (ms)    375 / 1376 / 1701
+acima do prazo total (5000 ms)                   0
+máximo de compras simultâneas                  30
+vendas registradas em /sales                     12
+vendas com valor inválido em /sales             0  (taxa fora de [5.00, 6.00])
+vendas incertas declaradas                       20
+assentos consumidos no AirlinesHub               32
+assentos consumidos sem venda registrada         20
+bônus devidos (vendas registradas) × creditados 12 × 12
+
+erros por tipo:
+        67 dependency-circuit-open
+        51 too-many-requests
+degradações declaradas nas respostas:
+        21 rate-cached
+        20 sale-unknown
+         8 bonus-pending

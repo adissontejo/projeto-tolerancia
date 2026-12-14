@@ -1,0 +1,38 @@
+Evidências dos mecanismos — tag BASELINE
+(caminho de cada exemplo pelos logs: hora, serviço, evento, detalhes)
+
+-- Prazo total: 0 compra(s) acima de 5000 ms; máximo 4446 ms
+
+-- Prazo total: 0 compra(s) com "error":"deadline-exceeded"
+
+-- Venda incerta: 0 compra(s) com "sale-unknown"
+
+-- Validação da taxa (sem cache): 0 compra(s) com "error":"invalid-rate"
+
+-- Cache da taxa: 0 compra(s) com "rate-cached"
+
+-- Cache do preço: 0 compra(s) com "flight-cached"
+
+-- Circuit breaker: 0 compra(s) com "error":"dependency-circuit-open"
+
+-- Fila de bônus: 0 compra(s) com "bonus-pending"
+
+-- Limite de compras simultâneas: 0 compra(s) com "error":"too-many-requests"
+
+-- Eventos do log (contagem por serviço)
+       192 airlineshub falha.aplicada
+         3 airlineshub falha.disparada
+         3 airlineshub falha.janela.fechada
+       319 airlineshub requisicao.recebida
+       233 airlineshub resposta.enviada
+        86 airlineshub resposta.omitida
+        15 exchange falha.aplicada
+        15 exchange falha.corrupcao
+        15 exchange falha.disparada
+       150 exchange requisicao.recebida
+       150 exchange resposta.enviada
+        63 fidelity requisicao.recebida
+        63 fidelity resposta.enviada
+       152 imdtravel requisicao.recebida
+       152 imdtravel resposta.enviada
+        62 imdtravel venda.registrada

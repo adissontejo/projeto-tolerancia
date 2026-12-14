@@ -6,8 +6,8 @@ ao mesmo tempo e os mesmos parâmetros. Os comandos e os parâmetros estão no
 
 ## Por onde começar
 
-1. `saidas/comparacao-20261213-151829.md`: a tabela BASELINE × FAULT-TOLERANT.
-2. `saidas/FAULT-TOLERANT-20261213-151712/mecanismos.txt`: um exemplo de cada mecanismo
+1. `saidas/comparacao-20261213-202635.md`: a tabela BASELINE × FAULT-TOLERANT.
+2. `saidas/FAULT-TOLERANT-20261213-202524/mecanismos.txt`: um exemplo de cada mecanismo
    agindo, com o `X-Correlation-Id` e o caminho da compra pelos logs.
 3. `saidas/<versão>/saida.txt`: tudo o que o script mostrou no terminal.
 
@@ -36,8 +36,8 @@ Requer `git`, `docker compose`, `curl`, `jq` e `awk`.
 
 | Execução | BASELINE | FAULT-TOLERANT | Tabela |
 |---|---|---|---|
-| Principal: uma compra a cada 250 ms | `BASELINE-20261213-151604` | `FAULT-TOLERANT-20261213-151712` | `comparacao-20261213-151829.md` |
-| Carga alta: uma compra a cada 20 ms (`INTERVALO_MS=20`), para o limite de compras simultâneas agir | `BASELINE-20261213-153531` | `FAULT-TOLERANT-20261213-153605` | `comparacao-20261213-153636.md` |
+| Principal: uma compra a cada 250 ms | `BASELINE-20261213-202416` | `FAULT-TOLERANT-20261213-202524` | `comparacao-20261213-202635.md` |
+| Carga alta: uma compra a cada 20 ms (`INTERVALO_MS=20`), para o limite de compras simultâneas agir | `BASELINE-20261213-202638` | `FAULT-TOLERANT-20261213-202712` | `comparacao-20261213-202754.md` |
 
 Máquina: Linux x86_64, 8 núcleos, 15 GB de RAM.
 

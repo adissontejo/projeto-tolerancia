@@ -1,0 +1,198 @@
+
+== Execução contra a tag FAULT-TOLERANT (35872a0)
+   150 compras, uma a cada 250 ms, distribuídas entre os 21 pares (voo, dia)
+   Tempo    FAULT_FLIGHT_P=0.05 FAULT_FLIGHT_TTL_SEC=2
+   Omissão  FAULT_SELL_P=0.05 FAULT_SELL_TTL_SEC=2
+   Resposta FAULT_CONVERT_P=0.15 FAULT_CONVERT_TTL_SEC=0
+   Crash    FAULT_BONUS_P=0.05 FAULT_BONUS_TTL_SEC=3
+
+== Estado limpo: derrubando tudo, com o volume, e subindo com as quatro falhas
+   pronto
+
+== Compras (hora UTC, nº, voo, dia, status, tempo, resultado)
+   23:25:46  #1    IMD100  2026-12-01  201    1.064s  valueBRL=1927.54 rate=5.4994  bonus-pending
+   23:25:46  #2    IMD100  2026-12-02  201    0.843s  valueBRL=1994.91 rate=5.4994  bonus-pending
+   23:25:46  #3    IMD100  2026-12-03  201    0.643s  valueBRL=2062.28 rate=5.4994  bonus-pending
+   23:25:47  #4    IMD100  2026-12-04  201    0.741s  valueBRL=2129.64 rate=5.4994  bonus-pending
+   23:25:47  #5    IMD100  2026-12-05  201    0.736s  valueBRL=2197.01 rate=5.4994  bonus-pending
+   23:25:47  #6    IMD100  2026-12-06  201    0.550s  valueBRL=2264.38 rate=5.4994  bonus-pending
+   23:25:47  #7    IMD100  2026-12-07  201    0.546s  valueBRL=2331.75 rate=5.4994  bonus-pending
+   23:25:48  #8    IMD200  2026-12-01  201    0.779s  valueBRL=2312.50 rate=5.4994  bonus-pending
+   23:25:48  #9    IMD200  2026-12-02  201    0.540s  valueBRL=2379.87 rate=5.4994  bonus-pending
+   23:25:48  #10   IMD200  2026-12-03  201    0.654s  valueBRL=2447.23 rate=5.4994  bonus-pending
+   23:25:48  #11   IMD200  2026-12-04  201    0.839s  valueBRL=2514.60 rate=5.4994  rate-cached,bonus-pending
+   23:25:49  #12   IMD200  2026-12-05  201    0.705s  valueBRL=2581.97 rate=5.4994  bonus-pending
+   23:25:49  #13   IMD200  2026-12-06  201    0.933s  valueBRL=2649.34 rate=5.4994  bonus-pending
+   23:25:49  #14   IMD200  2026-12-07  500    0.823s  dependency-failure
+   23:25:49  #15   IMD300  2026-12-01  500    0.808s  dependency-failure
+   23:25:50  #16   IMD300  2026-12-02  500    0.809s  dependency-failure
+   23:25:51  #20   IMD300  2026-12-06  503    0.007s  dependency-circuit-open
+   23:25:50  #17   IMD300  2026-12-03  500    0.811s  dependency-failure
+   23:25:50  #18   IMD300  2026-12-04  500    0.807s  dependency-failure
+   23:25:51  #21   IMD300  2026-12-07  503    0.006s  dependency-circuit-open
+   23:25:50  #19   IMD300  2026-12-05  201    1.275s  valueBRL=3076.91 rate=5.4994  bonus-pending
+   23:25:51  #22   IMD100  2026-12-01  201    0.633s  valueBRL=1927.54 rate=5.4994  flight-cached,bonus-pending
+   23:25:51  #23   IMD100  2026-12-02  201    0.665s  valueBRL=1994.91 rate=5.4994  flight-cached
+   23:25:52  #24   IMD100  2026-12-03  201    0.653s  valueBRL=2062.28 rate=5.4994  flight-cached,bonus-pending
+   23:25:52  #25   IMD100  2026-12-04  201    0.505s  valueBRL=2129.64 rate=5.4994  flight-cached,bonus-pending
+   23:25:52  #26   IMD100  2026-12-05  201    0.803s  valueBRL=2197.01 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:53  #28   IMD100  2026-12-07  201    0.561s  valueBRL=2331.75 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:52  #27   IMD100  2026-12-06  201    0.891s  valueBRL=2264.38 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:53  #29   IMD200  2026-12-01  201    0.635s  valueBRL=2312.50 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:53  #30   IMD200  2026-12-02  201    0.556s  valueBRL=2379.87 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:53  #31   IMD200  2026-12-03  201    0.313s  valueBRL=2447.23 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:54  #32   IMD200  2026-12-04  201    0.599s  valueBRL=2514.60 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:55  #35   IMD200  2026-12-07  503    0.006s  dependency-circuit-open
+   23:25:54  #33   IMD200  2026-12-05  201    0.761s  valueBRL=2581.97 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:54  #34   IMD200  2026-12-06  201    0.460s  valueBRL=2649.34 rate=5.4994  flight-cached,rate-cached,bonus-pending
+   23:25:55  #36   IMD300  2026-12-01  503    0.003s  dependency-circuit-open
+   23:25:55  #37   IMD300  2026-12-02  503    0.004s  dependency-circuit-open
+   23:25:55  #38   IMD300  2026-12-03  503    0.004s  dependency-circuit-open
+   23:25:56  #39   IMD300  2026-12-04  201    0.713s  valueBRL=3009.55 rate=5.4994  rate-cached,bonus-pending
+   23:25:56  #40   IMD300  2026-12-05  201    0.853s  valueBRL=3076.91 rate=5.4994  rate-cached,bonus-pending
+   23:25:56  #41   IMD300  2026-12-06  201    0.712s  valueBRL=3144.28 rate=5.4994  rate-cached,bonus-pending
+   23:25:56  #42   IMD300  2026-12-07  201    0.692s  valueBRL=3211.65 rate=5.4994  rate-cached,bonus-pending
+   23:25:57  #43   IMD100  2026-12-01  201    0.685s  valueBRL=1927.54 rate=5.4994  rate-cached,bonus-pending
+   23:25:57  #44   IMD100  2026-12-02  201    0.871s  valueBRL=1994.91 rate=5.4994  rate-cached
+   23:25:57  #45   IMD100  2026-12-03  201    0.674s  valueBRL=2062.28 rate=5.4994  rate-cached
+   23:25:58  #47   IMD100  2026-12-05  201    0.452s  valueBRL=2197.01 rate=5.4994  rate-cached
+   23:25:57  #46   IMD100  2026-12-04  201    0.915s  valueBRL=2129.64 rate=5.4994  rate-cached
+   23:25:58  #48   IMD100  2026-12-06  201    0.527s  valueBRL=2269.57 rate=5.5120
+   23:25:58  #49   IMD100  2026-12-07  201    0.650s  valueBRL=2337.09 rate=5.5120  rate-cached
+   23:25:58  #50   IMD200  2026-12-01  201    0.470s  valueBRL=2317.80 rate=5.5120
+   23:25:59  #51   IMD200  2026-12-02  201    0.829s  valueBRL=2385.32 rate=5.5120
+   23:25:59  #52   IMD200  2026-12-03  201    0.920s  valueBRL=2452.84 rate=5.5120
+   23:25:59  #53   IMD200  2026-12-04  201    0.781s  valueBRL=2520.36 rate=5.5120
+   23:26:00  #55   IMD200  2026-12-06  201    0.357s  valueBRL=2655.41 rate=5.5120
+   23:25:59  #54   IMD200  2026-12-05  201    0.661s  valueBRL=2587.88 rate=5.5120
+   23:26:00  #56   IMD200  2026-12-07  201    0.376s  valueBRL=2722.93 rate=5.5120
+   23:26:00  #57   IMD300  2026-12-01  201    0.582s  valueBRL=2813.88 rate=5.5120
+   23:26:00  #58   IMD300  2026-12-02  201    0.621s  valueBRL=2881.40 rate=5.5120  rate-cached
+   23:26:01  #60   IMD300  2026-12-04  201    0.527s  valueBRL=3016.44 rate=5.5120
+   23:26:01  #59   IMD300  2026-12-03  201    0.939s  valueBRL=2948.92 rate=5.5120
+   23:26:01  #61   IMD300  2026-12-05  201    0.830s  valueBRL=3083.96 rate=5.5120
+   23:26:01  #62   IMD300  2026-12-06  201    0.595s  valueBRL=3151.49 rate=5.5120
+   23:26:02  #63   IMD300  2026-12-07  201    0.712s  valueBRL=3219.01 rate=5.5120
+   23:26:02  #64   IMD100  2026-12-01  201    0.471s  valueBRL=1931.96 rate=5.5120
+   23:26:02  #66   IMD100  2026-12-03  201    0.530s  valueBRL=2067.00 rate=5.5120
+   23:26:02  #65   IMD100  2026-12-02  201    0.875s  valueBRL=1999.48 rate=5.5120
+   23:26:03  #67   IMD100  2026-12-04  201    0.436s  valueBRL=2134.52 rate=5.5120
+   23:26:03  #68   IMD100  2026-12-05  201    0.480s  valueBRL=2202.04 rate=5.5120
+   23:26:03  #69   IMD100  2026-12-06  201    0.373s  valueBRL=2269.57 rate=5.5120
+   23:26:03  #70   IMD100  2026-12-07  201    0.399s  valueBRL=2337.09 rate=5.5120
+   23:26:04  #72   IMD200  2026-12-02  201    0.374s  valueBRL=2387.40 rate=5.5168
+   23:26:04  #73   IMD200  2026-12-03  201    0.339s  valueBRL=2454.98 rate=5.5168
+   23:26:04  #71   IMD200  2026-12-01  201    0.915s  valueBRL=2317.80 rate=5.5120
+   23:26:04  #74   IMD200  2026-12-04  201    0.388s  valueBRL=2522.56 rate=5.5168
+   23:26:05  #75   IMD200  2026-12-05  201    0.388s  valueBRL=2590.14 rate=5.5168
+   23:26:05  #76   IMD200  2026-12-06  201    0.672s  valueBRL=2657.72 rate=5.5168
+   23:26:05  #78   IMD300  2026-12-01  201    0.438s  valueBRL=2816.33 rate=5.5168
+   23:26:05  #77   IMD200  2026-12-07  201    0.755s  valueBRL=2725.30 rate=5.5168  rate-cached
+   23:26:06  #79   IMD300  2026-12-02  201    0.972s  valueBRL=2883.91 rate=5.5168
+   23:26:06  #81   IMD300  2026-12-04  201    0.551s  valueBRL=3019.07 rate=5.5168
+   23:26:06  #80   IMD300  2026-12-03  201    0.851s  valueBRL=2951.49 rate=5.5168
+   23:26:06  #82   IMD300  2026-12-05  201    0.414s  valueBRL=3086.65 rate=5.5168
+   23:26:07  #83   IMD300  2026-12-06  201    0.603s  valueBRL=3154.23 rate=5.5168
+   23:26:07  #84   IMD300  2026-12-07  201    1.647s  valueBRL=3221.81 rate=5.5168  flight-cached
+   23:26:07  #86   IMD100  2026-12-02  201    1.172s  valueBRL=2001.22 rate=5.5168  flight-cached
+   23:26:08  #90   IMD100  2026-12-06  201    0.391s  valueBRL=2271.54 rate=5.5168  flight-cached
+   23:26:07  #85   IMD100  2026-12-01  201    1.722s  valueBRL=1933.64 rate=5.5168  flight-cached
+   23:26:08  #87   IMD100  2026-12-03  201    1.482s  valueBRL=2068.80 rate=5.5168  flight-cached
+   23:26:08  #88   IMD100  2026-12-04  201    1.315s  valueBRL=2136.38 rate=5.5168  flight-cached
+   23:26:08  #89   IMD100  2026-12-05  201    1.210s  valueBRL=2203.96 rate=5.5168
+   23:26:09  #91   IMD100  2026-12-07  201    0.799s  valueBRL=2339.12 rate=5.5168  flight-cached
+   23:26:09  #92   IMD200  2026-12-01  201    0.621s  valueBRL=2319.81 rate=5.5168  flight-cached
+   23:26:09  #93   IMD200  2026-12-02  201    0.474s  valueBRL=2387.40 rate=5.5168  flight-cached
+   23:26:10  #94   IMD200  2026-12-03  201    0.691s  valueBRL=2454.98 rate=5.5168  flight-cached
+   23:26:10  #95   IMD200  2026-12-04  201    0.484s  valueBRL=2522.56 rate=5.5168  flight-cached
+   23:26:10  #96   IMD200  2026-12-05  201    0.365s  valueBRL=2590.14 rate=5.5168  flight-cached,rate-cached
+   23:26:10  #97   IMD200  2026-12-06  201    0.432s  valueBRL=2657.72 rate=5.5168  flight-cached
+   23:26:11  #98   IMD200  2026-12-07  200    1.221s  flight-cached,sale-unknown
+   23:26:11  #99   IMD300  2026-12-01  200    1.211s  flight-cached,sale-unknown
+   23:26:11  #100  IMD300  2026-12-02  200    1.210s  flight-cached,sale-unknown
+   23:26:12  #105  IMD300  2026-12-07  503    0.013s  dependency-circuit-open
+   23:26:11  #101  IMD300  2026-12-03  200    1.220s  flight-cached,sale-unknown
+   23:26:12  #102  IMD300  2026-12-04  200    1.002s  flight-cached,sale-unknown
+   23:26:12  #103  IMD300  2026-12-05  200    0.776s  flight-cached,sale-unknown
+   23:26:13  #106  IMD100  2026-12-01  503    0.009s  dependency-circuit-open
+   23:26:12  #104  IMD300  2026-12-06  200    0.774s  flight-cached,sale-unknown
+   23:26:13  #107  IMD100  2026-12-02  503    0.012s  dependency-circuit-open
+   23:26:13  #108  IMD100  2026-12-03  503    0.016s  dependency-circuit-open
+   23:26:13  #109  IMD100  2026-12-04  503    0.018s  dependency-circuit-open
+   23:26:14  #110  IMD100  2026-12-05  503    0.019s  dependency-circuit-open
+   23:26:14  #111  IMD100  2026-12-06  503    0.024s  dependency-circuit-open
+   23:26:14  #112  IMD100  2026-12-07  503    0.014s  dependency-circuit-open
+   23:26:14  #113  IMD200  2026-12-01  503    0.016s  dependency-circuit-open
+   23:26:15  #114  IMD200  2026-12-02  503    0.025s  dependency-circuit-open
+   23:26:15  #115  IMD200  2026-12-03  503    0.016s  dependency-circuit-open
+   23:26:15  #116  IMD200  2026-12-04  503    0.019s  dependency-circuit-open
+   23:26:15  #117  IMD200  2026-12-05  503    0.017s  dependency-circuit-open
+   23:26:16  #118  IMD200  2026-12-06  503    0.014s  dependency-circuit-open
+   23:26:16  #119  IMD200  2026-12-07  503    0.019s  dependency-circuit-open
+   23:26:16  #120  IMD300  2026-12-01  503    0.032s  dependency-circuit-open
+   23:26:16  #121  IMD300  2026-12-02  503    0.020s  dependency-circuit-open
+   23:26:17  #122  IMD300  2026-12-03  503    0.024s  dependency-circuit-open
+   23:26:17  #123  IMD300  2026-12-04  503    0.011s  dependency-circuit-open
+   23:26:17  #124  IMD300  2026-12-05  503    0.012s  dependency-circuit-open
+   23:26:18  #126  IMD300  2026-12-07  503    0.014s  dependency-circuit-open
+   23:26:18  #127  IMD100  2026-12-01  503    0.009s  dependency-circuit-open
+   23:26:17  #125  IMD300  2026-12-06  201    0.500s  valueBRL=3154.34 rate=5.5170
+   23:26:18  #128  IMD100  2026-12-02  201    0.915s  valueBRL=2001.29 rate=5.5170
+   23:26:18  #129  IMD100  2026-12-03  201    0.687s  valueBRL=2068.88 rate=5.5170  rate-cached
+   23:26:19  #130  IMD100  2026-12-04  201    0.435s  valueBRL=2136.46 rate=5.5170
+   23:26:19  #131  IMD100  2026-12-05  201    0.780s  valueBRL=2204.04 rate=5.5170
+   23:26:19  #132  IMD100  2026-12-06  201    0.860s  valueBRL=2271.62 rate=5.5170
+   23:26:19  #133  IMD100  2026-12-07  201    0.716s  valueBRL=2339.21 rate=5.5170
+   23:26:20  #135  IMD200  2026-12-02  201    0.367s  valueBRL=2387.48 rate=5.5170
+   23:26:20  #134  IMD200  2026-12-01  201    0.833s  valueBRL=2319.90 rate=5.5170  bonus-pending
+   23:26:20  #136  IMD200  2026-12-03  201    0.550s  valueBRL=2455.07 rate=5.5170  bonus-pending
+   23:26:21  #138  IMD200  2026-12-05  201    0.354s  valueBRL=2590.23 rate=5.5170  bonus-pending
+   23:26:20  #137  IMD200  2026-12-04  201    0.731s  valueBRL=2522.65 rate=5.5170  bonus-pending
+   23:26:21  #139  IMD200  2026-12-06  201    0.621s  valueBRL=2657.81 rate=5.5170  bonus-pending
+   23:26:21  #140  IMD200  2026-12-07  201    0.469s  valueBRL=2725.40 rate=5.5170  bonus-pending
+   23:26:21  #141  IMD300  2026-12-01  201    0.639s  valueBRL=2816.43 rate=5.5170  bonus-pending
+   23:26:22  #142  IMD300  2026-12-02  201    0.748s  valueBRL=2884.01 rate=5.5170  bonus-pending
+   23:26:22  #143  IMD300  2026-12-03  201    0.589s  valueBRL=2951.60 rate=5.5170  bonus-pending
+   23:26:22  #144  IMD300  2026-12-04  201    0.570s  valueBRL=3019.18 rate=5.5170  bonus-pending
+   23:26:22  #145  IMD300  2026-12-05  201    0.537s  valueBRL=3086.76 rate=5.5170  bonus-pending
+   23:26:23  #146  IMD300  2026-12-06  201    0.650s  valueBRL=3154.34 rate=5.5170  bonus-pending
+   23:26:23  #147  IMD300  2026-12-07  201    0.448s  valueBRL=3221.93 rate=5.5170  bonus-pending
+   23:26:23  #148  IMD100  2026-12-01  201    0.391s  valueBRL=1933.71 rate=5.5170  rate-cached,bonus-pending
+   23:26:24  #149  IMD100  2026-12-02  201    0.836s  valueBRL=2001.29 rate=5.5170  rate-cached,bonus-pending
+   23:26:24  #150  IMD100  2026-12-03  201    1.546s  valueBRL=2064.60 rate=5.5056  flight-cached,bonus-pending
+   150 compras em 39 s
+
+== Esperando a fila de bônus esvaziar (até 120s)
+   fila vazia depois de 0s
+
+== Balanço
+   lendo o estoque dos 21 pares no AirlinesHub...
+   compras tentadas                                 150
+   concluídas (201)                                110
+   venda incerta declarada (200 sale-unknown)       7
+   409 / 500 / 502 / 503 / 504                      0 / 5 / 0 / 28 / 0
+   sem resposta em 60s / outros códigos            0 / 0
+   tempo de resposta médio / p95 / máximo (ms)    583 / 1220 / 1722
+   acima do prazo total (5000 ms)                   0
+   máximo de compras simultâneas                  7
+   vendas registradas em /sales                     110
+   vendas com valor inválido em /sales             0  (taxa fora de [5.00, 6.00])
+   vendas incertas declaradas                       7
+   assentos consumidos no AirlinesHub               117
+   assentos consumidos sem venda registrada         7
+   bônus devidos (vendas registradas) × creditados 110 × 111
+   
+   erros por tipo:
+           28 dependency-circuit-open
+            5 dependency-failure
+   degradações declaradas nas respostas:
+           47 bonus-pending
+           34 flight-cached
+           26 rate-cached
+            7 sale-unknown
+
+== Evidências dos mecanismos
+   em evidencias/saidas/FAULT-TOLERANT-20261213-202524/mecanismos.txt
+
+== Saídas
+   evidencias/saidas/FAULT-TOLERANT-20261213-202524
