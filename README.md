@@ -347,8 +347,8 @@ As funções comuns aos testes ficam em `tests/scripts/comum.sh`.
 
 # Parte 3 — Explicar e demonstrar a tolerância a falhas
 
-- **Relatório:** [PREENCHER: link do PDF no repositório]
-- **Vídeo:** [PREENCHER: link do vídeo, acessível sem pedido de permissão]
+- **Relatório:** [Acessar relatório em PDF](https://drive.google.com/file/d/13KjrC-QM2VulO1blDWjkVyqErIhPYslS/view?usp=sharing)
+- **Vídeo:** [Assistir ao vídeo](https://drive.google.com/file/d/1BAM8W66CIc5eUifyQQpW7w9lmZbKHLEZ/view?usp=sharing)
 - **Evidências:** [`evidencias/`](evidencias/README.md): o script, as saídas das execuções e como lê-las.
 
 ## Como rodar
